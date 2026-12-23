@@ -1746,3 +1746,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
     animation: none !important
   }
 }
+
+.admin-page { background: var(--color-bg); color: var(--color-text); }
+.u-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+.u-row-start { align-items: flex-start; }
+
+
