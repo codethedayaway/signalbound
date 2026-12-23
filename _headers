@@ -1,0 +1,38 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), microphone=(), camera=(), payment=()
+  X-Frame-Options: SAMEORIGIN
+
+/admin.html
+  X-Robots-Tag: noindex, nofollow
+
+/supabase-copy.html
+  X-Robots-Tag: noindex, nofollow
+
+/source-export.html
+  X-Robots-Tag: noindex, nofollow
+
+/setup.html
+  X-Robots-Tag: noindex
+
+/tests/*
+  X-Robots-Tag: noindex, nofollow
+
+/README.md
+  X-Robots-Tag: noindex, nofollow
+
+/FEATURES_STATUS.md
+  X-Robots-Tag: noindex, nofollow
+
+/.env.example
+  X-Robots-Tag: noindex, nofollow
+
+/supabase/*
+  X-Robots-Tag: noindex, nofollow
+
+/.github/*
+  X-Robots-Tag: noindex, nofollow
+
+/scripts/*
+  X-Robots-Tag: noindex, nofollow
