@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Signalbound">
+  <defs>
+    <linearGradient id="sb-mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#66e2ed"/>
+      <stop offset=".55" stop-color="#55d6e8"/>
+      <stop offset="1" stop-color="#a997ff"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#0b1020"/>
+  <path d="M32 9.5l5.9 16.6L54.5 32l-16.6 5.9L32 54.5l-5.9-16.6L9.5 32l16.6-5.9z" fill="url(#sb-mark)"/>
+</svg>
