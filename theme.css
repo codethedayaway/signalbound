@@ -1,0 +1,17 @@
+:root {
+  color-scheme: dark;
+  --color-primary: #55d6e8;
+  --color-primary-contrast: #0b1020;
+  --color-bg: #0b1020;
+  --color-surface: #151d33;
+  --color-text: #f2f5ff;
+  --color-muted: #a9b5cc;
+  --color-border: #2a3853;
+  --color-accent: #a997ff;
+  --color-success: #66d6a3;
+  --radius: 18px;
+  --font-heading: 'Manrope', 'Aptos', 'Segoe UI', sans-serif;
+  --font-body: 'DM Sans', 'Aptos', 'Segoe UI', sans-serif;
+  --font-code: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+}
+

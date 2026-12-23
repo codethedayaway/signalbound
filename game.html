@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="description" content="Explore the Signalbound probe network. Repair probes, explore nearby systems, and uncover transmissions." />
+  <title>Probe Network — Signalbound</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/signalbound.css">
+  <style>
+    html.game-auth-pending .game-shell { visibility: hidden }
+    .game-shell { max-width: 1160px; margin: 0 auto; padding: 0 28px 48px }
+    .game-topbar { justify-content: space-between; gap: 20px }
+    .game-topbar a:last-child { color: var(--color-primary) }
+    .game-auth-message { max-width: 600px; margin: 12vh auto; padding: 28px; text-align: center }
+    @media(max-width:600px) { .game-shell { padding-inline: 16px } }
+  </style>
+  <script>document.documentElement.classList.add('game-auth-pending');</script>
+</head>
+<body>
+  <header class="topbar game-topbar">
+    <a class="brand" href="/" aria-label="Signalbound home"><span class="brand-mark" aria-hidden="true">✦</span><span>signalbound</span></a>
+    <a href="/#learn">Learning hub →</a>
+  </header>
+  <main class="game-shell">
+    <section class="signalbound" id="signalbound" aria-labelledby="signalbound-title">
+      <div class="signalbound-header">
+        <div><p class="feature-kicker">SIGNALBOUND · INTERSTELLAR PROBE NETWORK</p><h1 id="signalbound-title">The network is waiting for your signal.</h1><p class="signalbound-intro">You’re the last operator at a quiet orbital relay. Repair probes, explore nearby systems, and piece together the transmissions left behind. Learn a skill to teach your probe something new.</p></div>
+        <span class="signalbound-save-note" id="signalbound-save-status" role="status" aria-live="polite">Loading your cloud save…</span>
+      </div>
+      <section id="signalbound-tutorial" class="signalbound-tutorial" aria-label="Getting started" aria-live="polite"></section>
+      <div class="signalbound-grid">
+        <div class="signalbound-panel">
+          <div class="signalbound-panel-heading"><h2>Nearby systems</h2><small>Choose a route as it comes online</small></div>
+          <div id="signalbound-map" class="signalbound-map" aria-label="Star map" aria-live="polite"></div>
+          <div class="signalbound-panel-heading" style="margin-top:18px"><h2>Probe systems tech tree</h2><small>Drag to pan · follow the prerequisite links</small></div>
+          <div class="signalbound-tree-legend" aria-label="Module status key"><span><i class="signalbound-legend-dot ready" aria-hidden="true"></i>Available</span><span><i class="signalbound-legend-dot online" aria-hidden="true"></i>Installed</span><span><i class="signalbound-legend-dot locked" aria-hidden="true"></i>Locked</span></div>
+                     <p class="signalbound-tree-help" id="signalbound-tree-help">Drag the tree to explore it. Lines show prerequisites; use the highlight control to focus on available lessons.</p>
+           <button class="button secondary-button signalbound-tree-toggle" id="signalbound-tree-focus" type="button" aria-pressed="false">Highlight available nodes</button>
+           <div class="signalbound-tree-viewport" id="signalbound-tree-viewport" role="region" aria-label="Interactive probe systems tech tree" aria-describedby="signalbound-tree-help" tabindex="0">
+             <div id="signalbound-nodes" class="signalbound-nodes" aria-live="polite"></div>
+           </div>
+           <div id="signalbound-next-unlocks" class="signalbound-next-unlocks" aria-label="Upcoming technology unlocks"></div>
+        </div>
+        <aside class="signalbound-side">
+          <section class="signalbound-panel" aria-labelledby="probe-title">
+            <div class="signalbound-panel-heading"><h2 id="probe-title">Your probe</h2><span class="signalbound-resource" id="signalbound-data">0 data</span></div>
+            <div class="signalbound-probe"><span class="signalbound-probe-icon" aria-hidden="true">✦</span><div><strong>Wayfarer · Survey Probe</strong><p id="signalbound-probe-status">Awaiting its first upgrade.</p></div></div>
+            <div id="signalbound-modules" class="signalbound-module-list" aria-label="Installed probe modules"></div>
+            <p id="signalbound-materials" class="signalbound-materials" aria-label="Expedition materials"></p>
+            <div id="signalbound-specializations" class="signalbound-specializations" aria-label="Probe specialization"></div>
+            <div id="signalbound-loadout" class="signalbound-loadout" aria-label="Active probe loadout"></div>
+            <div id="signalbound-upgrades" class="signalbound-upgrades" aria-label="Probe upgrades"></div>
+          </section>
+          <section class="signalbound-panel signalbound-expedition" aria-labelledby="expedition-title">
+            <div class="signalbound-panel-heading"><h2 id="expedition-title">Expedition control</h2><span aria-hidden="true">↗</span></div>
+            <div id="signalbound-expedition-content" aria-live="polite"></div>
+            <button class="button secondary-button signalbound-reminder" id="signalbound-reminder" type="button" aria-pressed="false">Enable return reminder</button>
+            <p id="signalbound-reminder-status" class="signalbound-feedback" role="status" aria-live="polite">Reminders are off. You can always check progress here.</p>
+            <p id="signalbound-feedback" class="signalbound-feedback" role="status" aria-live="polite"></p>
+          </section>
+          <p class="signalbound-footnote">Expeditions advance while you’re away, with offline progress capped at 8 hours. Routes trade time and rewards against hull risk; keep supplies stocked and repair damage before launching again.</p>
+        </aside>
+      </div>
+      <section class="signalbound-panel signalbound-story-panel" aria-labelledby="signalbound-story-title">
+        <div class="signalbound-panel-heading"><h2 id="signalbound-story-title">The relay’s final transmission</h2><small>Choices echo through the network</small></div>
+        <div id="signalbound-story" aria-live="polite"></div>
+      </section>
+             <section class="signalbound-panel signalbound-goals-panel" aria-labelledby="signalbound-goals-title">
+         <div class="signalbound-panel-heading"><h2 id="signalbound-goals-title">Research goals &amp; challenges</h2><small>Optional milestones · no streaks or penalties</small></div>
+         <div id="signalbound-weekly" class="signalbound-weekly" aria-live="polite"></div>
+         <div id="signalbound-goal-focus" class="signalbound-goal-focus" aria-live="polite"></div>
+         <div id="signalbound-goals" class="signalbound-goals" aria-live="polite"></div>
+       </section>
+       <section class="signalbound-panel signalbound-archive" aria-labelledby="signalbound-archive-title">
+         <div class="signalbound-panel-heading"><h2 id="signalbound-archive-title">Discovery collection</h2><small>Transmissions and findings you’ve collected</small></div>
+         <div id="signalbound-collection" class="signalbound-collection" aria-live="polite"></div>
+         <div id="signalbound-discovery-log" class="signalbound-discovery-log" aria-live="polite"></div>
+       </section>
+      <section class="signalbound-panel signalbound-settings" aria-labelledby="signalbound-settings-title">
+        <div class="signalbound-panel-heading"><h2 id="signalbound-settings-title">Game settings</h2></div>
+        <p>Reset your Signalbound save to start the game over. Completed learning lessons are kept.</p>
+        <button class="button secondary-button" id="signalbound-reset-open" type="button">Reset game progress</button>
+      </section>
+    </section>
+    <dialog id="signalbound-reset-dialog" class="signalbound-project-dialog" aria-labelledby="signalbound-reset-title">
+      <div class="signalbound-project-shell">
+        <div class="signalbound-project-heading"><div><p class="feature-kicker">GAME SETTINGS</p><h2 id="signalbound-reset-title">Start Signalbound over?</h2><p>This clears your game data, resources, upgrades, expeditions, discoveries, choices, and capstone completion from this account on every device. Completed learning lessons are not deleted.</p></div></div>
+        <div class="signalbound-project-actions">
+          <button class="button secondary-button" id="signalbound-reset-cancel" type="button">Keep my progress</button>
+          <button class="button" id="signalbound-reset-confirm" type="button">Reset game progress</button>
+        </div>
+        <p id="signalbound-reset-status" class="signalbound-project-feedback" role="status" aria-live="polite"></p>
+      </div>
+    </dialog>
+    <dialog id="relay-project-dialog" class="signalbound-project-dialog" aria-labelledby="relay-project-title">
+      <div class="signalbound-project-shell">
+        <div class="signalbound-project-heading"><div><p class="feature-kicker">FINAL NODE · HANDS-ON CAPSTONE</p><h2 id="relay-project-title">Restore the Far Relay</h2><p>Build a signal report from the probe archive. Your code—not a walkthrough—will reconnect the network.</p></div><form method="dialog"><button class="signalbound-project-close" aria-label="Close project" type="submit">×</button></form></div>
+        <div class="signalbound-project-brief"><strong>Your task</strong><p>Write a JavaScript function named <code>buildRelayReport(readings)</code>. It must return an object with <code>count</code>, <code>anomalyCount</code>, and <code>strongestSource</code>. The strongest source is the reading with the greatest <code>strength</code>; return its <code>source</code>, or <code>null</code> for an empty archive. If strengths tie, keep the first source. Do not change the input readings.</p><details><summary>Sample archive</summary><pre>[{ source: 'Luna-3', strength: 0.52, anomaly: false },
+ { source: 'Echo-9', strength: 0.91, anomaly: true },
+ { source: 'Kestrel Belt', strength: 0.73, anomaly: false }]
+Expected report: { count: 3, anomalyCount: 1, strongestSource: 'Echo-9' }</pre></details></div>
+        <div class="signalbound-project-workspace"><label for="relay-project-code">Your JavaScript solution <span>Draft saves in this browser</span></label><textarea id="relay-project-code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="relay-project-support" rows="14"></textarea><div class="signalbound-project-actions"><button class="button" id="relay-project-test" type="button">Run project checks</button><span>Runs locally in an isolated browser preview. No server execution.</span></div></div>
+        <section class="signalbound-project-support" id="relay-project-support" aria-labelledby="relay-project-support-title"><div><h3 id="relay-project-support-title">A little support, not a solution</h3><p>Four checks cover the sample, an empty archive, tied strengths, and input safety. You can inspect the failures and revise your own code. No AI-generated answer or reveal-all button.</p></div><div class="signalbound-project-hints"><p id="relay-project-hint-count">0 of 3 hints revealed</p><p id="relay-project-hint" aria-live="polite">Three small hints are available if you get stuck. No full solution is provided.</p><button class="button secondary-button" id="relay-project-hint-button" type="button">Reveal next hint</button></div></section>
+        <ul id="relay-project-results" class="signalbound-project-results" aria-label="Project check results" aria-live="polite"></ul><p id="relay-project-feedback" class="signalbound-project-feedback" role="status" aria-live="polite"></p>
+      </div>
+      <iframe id="relay-project-runner" title="Isolated Relay Network project checks" sandbox="allow-scripts" hidden></iframe>
+    </dialog>
+    <p class="signalbound-footnote">Need a new skill? <a class="text-link" href="/#learn">Visit the learning hub →</a></p>
+  </main>
+  <script src="/config.js"></script>
+  <script type="module" src="/supabase-client.js"></script>
+  <script src="/game-auth.js"></script>
+</body>
+</html>

@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>Content studio · Signalbound</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="/app.css">
+  <style>
+    .admin-shell {
+      max-width: 1040px;
+      margin: auto;
+      padding: 30px 24px 64px
+    }
+
+    .admin-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 35px
+    }
+
+    .admin-hero {
+      margin-bottom: 25px
+    }
+
+    .admin-hero h1 {
+      font: 800 clamp(30px, 5vw, 42px)/1.1 var(--font-heading);
+      letter-spacing: -1.5px;
+      margin: 0
+    }
+
+    .admin-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px
+    }
+
+    .admin-wide {
+      grid-column: 1/-1
+    }
+
+    .admin-card {
+      padding: 22px
+    }
+
+    .admin-card h2 {
+      font: 700 17px var(--font-heading);
+      margin: 0 0 6px
+    }
+
+    .admin-form {
+      display: grid;
+      gap: 12px;
+      margin-top: 18px
+    }
+
+    .admin-form label {
+      display: grid;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700
+    }
+
+    .admin-form input,
+    .admin-form select {
+      width: 100%;
+      border: 1px solid var(--color-border);
+      border-radius: 8px;
+      padding: 10px 11px;
+      background: var(--color-surface);
+      color: var(--color-text)
+    }
+
+    .admin-entry {
+      padding: 15px 0;
+      border-top: 1px solid var(--color-border)
+    }
+
+    .admin-entry:first-child {
+      border-top: 0
+    }
+
+    .admin-entry-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start
+    }
+
+    .admin-entry h3 {
+      font: 700 13px var(--font-heading);
+      margin: 0 0 5px
+    }
+
+    .admin-entry pre {
+      white-space: pre-wrap;
+      overflow: auto;
+      max-height: 220px;
+      background: #25243b;
+      color: #edeaff;
+      padding: 12px;
+      border-radius: 8px;
+      font: 10px/1.6 var(--font-code)
+    }
+
+    .admin-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px
+    }
+
+    .admin-message {
+      min-height: 20px;
+      font-size: 11px;
+      color: var(--color-muted);
+      line-height: 1.6
+    }
+
+    .admin-status {
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: #f2f0ff;
+      color: #574db4;
+      font-size: 11px;
+      margin: 14px 0
+    }
+
+    .admin-pill {
+      font-size: 9px;
+      border-radius: 20px;
+      padding: 5px 8px;
+      background: #f1efff;
+      color: #6659e8;
+      white-space: nowrap
+    }
+
+    .admin-login {
+      max-width: 480px;
+      margin: 0 auto
+    }
+
+    .admin-help {
+      font-size: 11px;
+      color: var(--color-muted);
+      line-height: 1.7
+    }
+
+    .admin-danger {
+      color: #a04c45
+    }
+
+    .admin-card .eyebrow {
+      margin-bottom: 7px
+    }
+
+    .ai-rate-limits {
+      margin-top: 16px;
+      padding: 13px;
+      border: 1px solid var(--color-border);
+      border-radius: 10px;
+      background: var(--color-surface)
+    }
+
+    .ai-rate-row {
+      display: grid;
+      gap: 5px;
+      margin-top: 11px
+    }
+
+    .ai-rate-row:first-of-type { margin-top: 7px }
+    .ai-rate-label { display: flex; justify-content: space-between; gap: 8px; font-size: 10px }
+    .ai-rate-label span:last-child { color: var(--color-muted); text-align: right }
+    .ai-rate-progress {
+      display: block;
+      width: 100%;
+      height: 11px;
+      overflow: hidden;
+      appearance: none;
+      border: 0;
+      border-radius: 999px;
+      background: #e9e8f2;
+    }
+
+    .ai-rate-progress::-webkit-progress-bar {
+      border-radius: 999px;
+      background: #e9e8f2;
+    }
+
+    .ai-rate-progress::-webkit-progress-value {
+      border-radius: 999px;
+      background: linear-gradient(90deg, #786cf0, #a89cff);
+      transition: width .35s ease;
+    }
+
+    .ai-rate-progress::-moz-progress-bar {
+      border-radius: 999px;
+      background: linear-gradient(90deg, #786cf0, #a89cff);
+      transition: width .35s ease;
+    }
+
+    #ai-tokens-progress::-webkit-progress-value,
+    #ai-tokens-progress::-moz-progress-bar {
+      background: linear-gradient(90deg, #168f83, #53c9aa);
+    }
+
+    .dark .ai-rate-progress,
+    .dark .ai-rate-progress::-webkit-progress-bar {
+      background: #343247;
+    }
+    .draft-preview { display: grid; gap: 12px; margin: 14px 0 }
+    .draft-step { padding: 13px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface) }
+    .draft-step h4 { margin: 0 0 7px; font: 700 12px var(--font-heading) }
+    .draft-step p, .draft-step li { margin: 5px 0; font-size: 11px; line-height: 1.65; color: var(--color-muted); white-space: pre-wrap }
+    .draft-step pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #25243b; color: #edeaff; padding: 11px; border-radius: 8px; font: 10px/1.6 var(--font-code) }
+    .draft-check-note { padding: 10px 12px; border-radius: 8px; background: #fff5e8; color: #81551e; font-size: 11px; line-height: 1.6 }
+    .dark .draft-check-note { background: #423729; color: #f3d4a6 }
+
+    @media(max-width:700px) {
+      .admin-shell {
+        padding: 22px 16px 48px
+      }
+
+      .admin-grid {
+        grid-template-columns: 1fr
+      }
+
+      .admin-wide {
+        grid-column: auto
+      }
+
+      .admin-head {
+        align-items: flex-start
+      }
+
+      .admin-head .button {
+        padding: 9px 11px
+      }
+    }
+
+  </style>
+</head>
+
+<body class="bg-[var(--color-bg)] text-[var(--color-text)]">
+  <header class="topbar"><a class="brand" href="/" aria-label="Signalbound home"><span class="brand-mark">✦</span><span>signalbound</span></a>
+    <div class="header-actions"><a class="button secondary-button" href="/">← Back to learning</a></div>
+  </header>
+  <main class="admin-shell">
+    <section class="admin-hero">
+      <p class="eyebrow">SIGNALBOUND · CONTENT STUDIO</p>
+      <h1>Thoughtful learning,<br><span class="gradient-text">carefully reviewed.</span></h1>
+      <p class="section-subtitle" style="font-size:13px;line-height:1.7;max-width:650px">Create AI-assisted lesson drafts, review learner feedback, and manage publishing proposals. Every privileged action is checked again by the Edge Function; drafts never publish automatically.</p>
+    </section>
+    <section id="login-panel" class="panel admin-card admin-login">
+      <p class="eyebrow">ADMIN SIGN IN</p>
+      <h2>Continue to content studio</h2>
+      <p class="admin-help">Use an existing account that has been granted the admin role by a trusted project owner. Public sign-up cannot grant admin access.</p>
+      <form id="admin-login" class="admin-form"><label>Email address<input id="admin-email" type="email" autocomplete="username" required></label><label>Password<input id="admin-password" type="password" autocomplete="current-password" required></label><button class="button button-primary" type="submit">Sign in securely →</button></form>
+      <p id="login-message" class="admin-message" role="status" aria-live="polite"></p><a class="text-link" href="/">Learner homepage →</a>
+    </section>
+    <section id="admin-workspace" class="hidden">
+      <div class="admin-head">
+        <div>
+          <p class="eyebrow">SIGNED-IN ADMIN</p><strong id="admin-identity"></strong>
+        </div><button class="button secondary-button" id="admin-signout">Sign out</button>
+      </div>
+      <p id="workspace-status" class="admin-status" role="status" aria-live="polite">Verifying admin access…</p>
+      <div class="admin-grid">
+        <article class="panel admin-card">
+          <p class="eyebrow">AI-ASSISTED · DRAFT ONLY</p>
+          <h2>Generate a lesson draft</h2>
+          <p class="admin-help">Drafts are validated and saved for human review. They do not enter the learner catalog automatically.</p>
+          <form id="generate-form" class="admin-form"><label>Language<select id="draft-language">
+                <option>Python</option>
+                <option>JavaScript</option>
+                <option>GDScript</option>
+              </select></label><label>Difficulty<select id="draft-difficulty">
+                <option>Beginner</option>
+                 <option>Intermediate</option>
+                 <option>Advanced</option>
+              </select></label><label>Topic<input id="draft-topic" maxlength="120" placeholder="e.g. loops and repetition" required></label><button class="button button-primary" type="submit">Create draft with AI</button></form>
+          <p id="generate-message" class="admin-message" role="status" aria-live="polite"></p>
+          <section id="ai-rate-limits" class="ai-rate-limits" aria-label="Groq AI rate-limit usage" hidden>
+            <strong id="ai-rate-model">AI provider usage</strong>
+            <div class="ai-rate-row">
+              <div class="ai-rate-label"><span>Requests per day</span><span id="ai-requests-label">Waiting for response headers</span></div>
+              <progress id="ai-requests-progress" class="ai-rate-progress" max="100" value="0" aria-label="Daily request limit used"></progress>
+            </div>
+            <div class="ai-rate-row">
+              <div class="ai-rate-label"><span>Tokens per minute</span><span id="ai-tokens-label">Waiting for response headers</span></div>
+              <progress id="ai-tokens-progress" class="ai-rate-progress" max="100" value="0" aria-label="Token-per-minute limit used"></progress>
+            </div>
+            <p id="ai-rate-updated" class="admin-help" style="margin:8px 0 0">Usage is refreshed after each AI response. Between responses, refill is estimated from the provider’s reset timer.</p>
+          </section>
+          <div style="border-top:1px solid var(--color-border);margin-top:20px;padding-top:18px">
+            <p class="eyebrow">CATALOG GAP CHECK</p>
+            <h3 style="font:700 16px var(--font-heading);margin:0 0 6px">Find lessons we don’t have yet</h3>
+                         <p class="admin-help">AI reviews the current learner lesson list and suggests distinct additions to fill learning gaps. Use a recommendation to create a full lesson draft for the human-review queue; nothing is published automatically.</p>
+            <button class="button secondary-button" id="recommend-lessons" type="button">Recommend missing lessons</button>
+            <p id="recommend-message" class="admin-message" role="status" aria-live="polite"></p>
+            <div id="recommend-results" aria-live="polite"></div>
+          </div>
+        </article>
+        <article class="panel admin-card">
+          <p class="eyebrow">LEARNER SIGNALS</p>
+          <h2>Feedback & improvement</h2>
+          <p class="admin-help">Review recent learner-submitted feedback. An AI analysis uses aggregate counts only and creates a proposal, never a published change.</p><button id="analyze-feedback" class="button button-primary" type="button" style="margin-top:16px">Analyze feedback & create proposal</button>
+                     <p id="feedback-message" class="admin-message" role="status" aria-live="polite"></p>
+           <div id="learning-summary" class="admin-help">Loading opt-in lesson signals…</div>
+           <div id="feedback-list" class="admin-help">Loading feedback…</div>
+
+        </article>
+        <article class="panel admin-card admin-wide">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="eyebrow">HUMAN REVIEW REQUIRED</p>
+              <h2>Draft review queue</h2>
+              <p class="admin-help">AI screens generated lessons and can return them with revision notes. Only a passing review of the current content enables human approval; AI review does not replace human verification. Publishing is paused unless explicitly enabled in project settings.</p>
+            </div><button id="refresh-drafts" class="button secondary-button" type="button">Refresh queue ↻</button>
+          </div>
+          <p id="drafts-message" class="admin-message" role="status" aria-live="polite"></p>
+          <div id="draft-list">Loading drafts…</div>
+        </article>
+        <article class="panel admin-card admin-wide">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="eyebrow">BACKGROUND WORK</p>
+              <h2>Improvement jobs</h2>
+              <p class="admin-help">Queued jobs are processed through the protected Edge Function. Results are saved as reviewable drafts.</p>
+            </div><button id="refresh-jobs" class="button secondary-button" type="button">Refresh jobs ↻</button>
+          </div>
+          <div id="job-list" class="admin-help" style="margin-top:12px">Loading jobs…</div>
+        </article>
+      </div>
+    </section>
+    <section id="denied-panel" class="panel admin-card admin-login hidden">
+      <p class="eyebrow">ACCESS RESTRICTED</p>
+      <h2>This account is not an administrator</h2>
+      <p class="admin-help">The content studio is available only to accounts with the admin role. No role can be granted from this page.</p><button class="button secondary-button" id="denied-signout">Sign out</button> <a class="text-link" href="/">Back to learning →</a>
+    </section>
+    <footer class="footer"><a class="brand footer-brand" href="/"><span class="brand-mark">✦</span><span>signalbound</span></a><span>Protected tools for careful human review.</span>
+      <div><a href="/setup.html">Setup</a><a href="/privacy.html">Privacy</a></div>
+    </footer>
+  </main>
+  <script src="/courses.js"></script>
+  <script src="/config.js"></script>
+  <script type="module">
+    const $ = (s) => document.querySelector(s);
+    const config = window.LOOPWISE_CONFIG || {};
+    let client = null,
+      session = null,
+      busy = false;
+    const message = (selector, text) => {
+      $(selector).textContent = text || '';
+    };
+    const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, c => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    } [c]));
+    const setVisible = (selector, visible) => $(selector).classList.toggle('hidden', !visible);
+    const rateLimitSnapshots = {};
+    function resetDurationSeconds(reset) {
+      if (typeof reset !== 'string' || !reset.trim()) return null;
+      const value = reset.trim();
+      const plainNumber = Number(value);
+      if (Number.isFinite(plainNumber) && plainNumber >= 0) return plainNumber;
+      const parts = [...value.matchAll(/(\d+(?:\.\d+)?)\s*(ms|h|m|s)/gi)];
+      if (!parts.length || value.replace(/(\d+(?:\.\d+)?)\s*(ms|h|m|s)/gi, '').trim()) return null;
+      return parts.reduce((total, part) => total + Number(part[1]) * ({ h: 3600, m: 60, s: 1, ms: 0.001 }[part[2].toLowerCase()]), 0);
+    }
+    function formatCountdown(seconds) {
+      const value = Math.max(0, Math.ceil(seconds));
+      const hours = Math.floor(value / 3600), minutes = Math.floor((value % 3600) / 60), secs = value % 60;
+      return [hours ? `${hours}h` : '', minutes ? `${minutes}m` : '', (!hours && !minutes) || secs ? `${secs}s` : ''].filter(Boolean).join(' ');
+    }
+    function renderRateLimits() {
+      for (const kind of ['requests', 'tokens']) {
+        const item = rateLimitSnapshots[kind];
+        if (!item) continue;
+        const label = $(`#ai-${kind}-label`), progress = $(`#ai-${kind}-progress`);
+        if (!Number.isFinite(item.remaining) || !Number.isFinite(item.limit) || item.limit <= 0) {
+          progress.value = 0;
+          label.textContent = 'Not provided by the latest response';
+          continue;
+        }
+        const elapsed = (Date.now() - item.receivedAt) / 1000;
+        const ratio = item.resetSeconds > 0 ? Math.min(1, elapsed / item.resetSeconds) : 0;
+        const remaining = Math.min(item.limit, Math.max(0, item.remaining + (item.limit - item.remaining) * ratio));
+        progress.value = Math.max(0, Math.min(100, ((item.limit - remaining) / item.limit) * 100));
+        const resetText = item.resetSeconds === null ? '' : ratio >= 1 ? ' · reset window elapsed' : ` · resets in ${formatCountdown(item.resetSeconds - elapsed)}`;
+        label.textContent = `${Math.floor(remaining).toLocaleString()} of ${item.limit.toLocaleString()} remaining${resetText}`;
+      }
+    }
+    function updateRateLimits(limits) {
+      const section = $('#ai-rate-limits');
+      section.hidden = false;
+      $('#ai-rate-model').textContent = `Groq usage · ${limits.model || 'configured model'}`;
+      const now = Date.now();
+      rateLimitSnapshots.requests = { remaining: limits.requestsRemaining, limit: limits.requestsLimit, resetSeconds: resetDurationSeconds(limits.requestsReset), receivedAt: now };
+      rateLimitSnapshots.tokens = { remaining: limits.tokensRemaining, limit: limits.tokensLimit, resetSeconds: resetDurationSeconds(limits.tokensReset), receivedAt: now };
+      renderRateLimits();
+      $('#ai-rate-updated').textContent = limits.retryAfter ? `Estimated linear refill between provider responses · retry after ${limits.retryAfter}s if rate limited.` : 'Estimated linear refill between provider responses; actual reset behavior depends on Groq’s limit window.';
+    }
+    window.setInterval(renderRateLimits, 1000);
+         async function call(action, body = {}) {
+       if (!client) throw new Error('Supabase is still connecting. Please try again.');
+       const { data: sessionData, error: sessionError } = await client.auth.getSession();
+       if (sessionError) throw sessionError;
+       let currentSession = sessionData.session;
+       if (!currentSession) throw new Error('Your sign-in session expired. Please sign in again.');
+       const requestBody = { action, ...body };
+       const invoke = accessToken => client.functions.invoke('loopwise', {
+         body: requestBody,
+         headers: { Authorization: `Bearer ${accessToken}` }
+       });
+       let result = await invoke(currentSession.access_token);
+       if (result.error && (result.error.context?.status === 401 || result.error.status === 401)) {
+         const { data, error } = await client.auth.refreshSession({ refresh_token: currentSession.refresh_token });
+         if (error || !data.session) throw new Error('Your sign-in session expired. Please sign in again.');
+         currentSession = data.session;
+         session = currentSession;
+         result = await invoke(currentSession.access_token);
+       }
+       if (result.error) {
+         if (result.error.context?.status === 401 || result.error.status === 401) {
+           throw new Error('The service still rejected your sign-in after refreshing it. Please sign out and sign in again.');
+         }
+                   let payload = null;
+          const response = result.error.context;
+          try { if (response?.clone) payload = await response.clone().json(); } catch { /* The gateway may return a non-JSON error. */ }
+          if (payload?.rate_limits) updateRateLimits(payload.rate_limits);
+          const details = payload?.error;
+          if (details?.message) {
+            const issues = Array.isArray(details.issues) ? details.issues : details.review?.blocking_issues;
+            const issueText = Array.isArray(issues) && issues.length ? ` Issues: ${issues.join('; ')}` : '';
+            const retry = payload?.rate_limits?.retryAfter ? ` Retry after ${payload.rate_limits.retryAfter} seconds.` : '';
+            const id = response?.headers?.get('X-Request-ID');
+            throw new Error(`${details.message}${issueText}${retry}${id && !details.message.includes(id) ? ` Request ID: ${id}` : ''}`);
+          }
+          throw result.error;
+        }
+        const { data } = result;
+       if (data?.rate_limits) updateRateLimits(data.rate_limits);
+       if (data?.error) throw new Error(data.error.message || 'The service could not complete that request.');
+       return data;
+     }
+
+    function signoutUi() {
+      setVisible('#admin-workspace', false);
+      setVisible('#denied-panel', false);
+      setVisible('#login-panel', true);
+    }
+    async function refreshWorkspace() {
+      if (!session) {
+        signoutUi();
+        return;
+      }
+      setVisible('#login-panel', false);
+      setVisible('#admin-workspace', true);
+      setVisible('#denied-panel', false);
+      $('#admin-identity').textContent = session.user.email || 'Signed-in user';
+      message('#workspace-status', 'Checking your role…');
+      const {
+        data,
+        error
+      } = await client.from('profiles').select('role').eq('user_id', session.user.id).maybeSingle();
+      if (error || data?.role !== 'admin') {
+        setVisible('#admin-workspace', false);
+        setVisible('#denied-panel', true);
+        return;
+      }
+      message('#workspace-status', 'Admin access confirmed. Drafts remain unpublished until a human reviewer approves them.');
+             await Promise.all([loadDrafts(), loadFeedback(), loadJobs(), loadLearningSummary()]);
+
+    }
+    function draftPreview(content = {}) {
+      const items = value => Array.isArray(value) ? value.map(item => `<li>${escapeHtml(item)}</li>`).join('') : '';
+      const list = value => value?.length ? `<ul>${items(value)}</ul>` : '';
+      const code = value => value ? `<pre>${escapeHtml(value)}</pre>` : '<p>Not provided.</p>';
+      const quiz = Array.isArray(content.options) ? `<ol>${content.options.map((option, index) => `<li>${escapeHtml(option)}${Number(content.answer) === index ? ' · Correct answer' : ''}</li>`).join('')}</ol>` : '';
+      const legacy = !content.task || !content.expected || !content.question;
+      return `<div class="draft-preview" aria-label="Lesson draft preview">
+        ${legacy ? '<p class="admin-status">This is an older draft format and does not include all fields required by the current Learn → Try → Check → Reflect lesson flow. Review the raw content before approval.</p>' : ''}
+        <section class="draft-step"><h4>1 · Learn</h4><p><strong>Objectives</strong></p>${list(content.objectives)}<p><strong>${escapeHtml(content.summary || 'Summary unavailable')}</strong></p><p>${escapeHtml(content.body || 'Lesson explanation unavailable')}</p><p><strong>Example</strong></p>${code(content.code)}<p><strong>Why it works:</strong> ${escapeHtml(content.explain || content.answer_explanation || 'Explanation unavailable')}</p></section>
+        <section class="draft-step"><h4>2 · Try</h4><p><strong>Task:</strong> ${escapeHtml(content.task || content.exercise || 'Practice task unavailable')}</p><p><strong>Starter code</strong></p>${code(content.starter)}<p><strong>Expected source pattern</strong></p>${code(content.expected)}<p><strong>Hint:</strong> ${escapeHtml(content.hint || (Array.isArray(content.hints) ? content.hints.join(' ') : 'Hint unavailable'))}</p><div class="draft-check-note"><strong>Practice check limitation:</strong> ${escapeHtml(content.practice_check_note || 'This check compares source text only. It does not run code or verify program output or behavior.')}</div></section>
+        <section class="draft-step"><h4>3 · Check</h4><p><strong>${escapeHtml(content.question || content.quiz || 'Knowledge check unavailable')}</strong></p>${quiz || list(content.options)}<p><strong>Answer index:</strong> ${escapeHtml(content.answer ?? 'Not provided')}</p></section>
+        <section class="draft-step"><h4>4 · Reflect</h4><p><strong>Debugging guidance</strong></p><p>${escapeHtml(content.reflection || 'Review spelling, punctuation, indentation, and the first useful error message.')}</p></section>
+      </div>`;
+    }
+    async function loadDrafts() {
+      message('#drafts-message', 'Loading review queue…');
+      const {
+        data,
+        error
+      } = await client.from('content_versions').select('id,lesson_id,version,status,content,reason,evidence,created_at').eq('status', 'draft').order('created_at', {
+        ascending: false
+      }).limit(10);
+      if (error) {
+        $('#draft-list').textContent = 'Could not load drafts. Confirm the database migration and admin read policy are deployed.';
+        message('#drafts-message', '');
+        return;
+      }
+      message('#drafts-message', data.length ? `${data.length} draft${data.length===1?'':'s'} awaiting review (latest 10 shown).` : 'No pending drafts.');
+      $('#draft-list').innerHTML = data.length ? data.map(d => {
+        const review = d.evidence?.ai_review;
+        const reviewLabel = review?.passed === true ? `AI PASS · ${Number(review.score)}/100` : review ? `AI RETURNED · ${Number(review.score) || 0}/100` : 'AI REVIEW NEEDED';
+        const findings = Array.isArray(review?.findings) ? review.findings.map(item => `<li><strong>${escapeHtml(item.field)}:</strong> ${escapeHtml(item.issue)} <span>Suggested fix: ${escapeHtml(item.fix)}</span></li>`).join('') : '';
+        const criteria = review?.criteria && typeof review.criteria === 'object' ? Object.entries(review.criteria).map(([name, score]) => `${escapeHtml(name.replaceAll('_', ' '))} ${Number(score)}/100`).join(' · ') : '';
+        const reviewNotes = review ? `<div class="admin-help"><strong>${review.passed ? 'AI review passed; human approval is still required.' : 'Returned for revision:'}</strong> ${escapeHtml((review.blocking_issues || []).join(' · ') || (review.suggestions || []).join(' · ') || 'No additional notes.')}${criteria ? `<p>Rubric (${escapeHtml(review.rubric_version || 'legacy')}): ${criteria}</p>` : ''}${review.model ? `<small>Model: ${escapeHtml(review.model)}${review.repair_attempts ? ` · repair attempts: ${Number(review.repair_attempts)}` : ''}</small>` : ''}${findings ? `<ul>${findings}</ul>` : ''}${Array.isArray(review.static_checks) ? `<p>Deterministic checks: ${review.static_checks.map(check => `${check.passed ? 'PASS' : 'FAIL'} ${escapeHtml(check.check)}`).join(' · ')}. Source checks do not execute code.</p>` : ''}</div>` : '<div class="admin-help">Run AI review & auto-fix. Publishing is blocked until the current content passes review; human approval is still required.</div>';
+        return `<article class="admin-entry"><div class="admin-entry-head"><div><h3>${escapeHtml(d.content?.title || d.lesson_id)}</h3><div class="admin-help">${escapeHtml(d.content?.language || 'Proposal')} · ${escapeHtml(d.content?.difficulty || 'Review')} · v${Number(d.version)||1} · ${escapeHtml(new Date(d.created_at).toLocaleString())}</div></div><span class="admin-pill">${reviewLabel}</span></div><p class="admin-help">${escapeHtml(d.reason || 'No draft reason provided.')}</p>${reviewNotes}${d.content?.title ? draftPreview(d.content) : ''}<details class="inspect-draft" data-id="${escapeHtml(d.id)}"><summary class="text-link" style="cursor:pointer">Inspect raw lesson content & evidence</summary><pre></pre></details><div class="admin-help">AI review is a screening step, not a substitute for human verification of accuracy and suitability.</div><div class="admin-tools"><button class="button secondary-button review-draft" data-id="${escapeHtml(d.id)}" data-op="ai-review">Run AI review & auto-fix</button><button class="button button-primary review-draft" data-id="${escapeHtml(d.id)}" data-op="approve">Approve & publish</button><button class="button secondary-button review-draft" data-id="${escapeHtml(d.id)}" data-op="reject">Reject draft</button></div></article>`;
+      }).join('') : '<p class="admin-help">Nothing to review yet. Generate a draft or create an improvement proposal.</p>';
+      document.querySelectorAll('.inspect-draft').forEach(details => details.addEventListener('toggle', () => {
+        if (!details.open || details.dataset.loaded) return;
+        const draft = data.find(item => item.id === details.dataset.id);
+        const pre = details.querySelector('pre');
+        if (draft && pre) pre.textContent = JSON.stringify({ content: draft.content, evidence: draft.evidence }, null, 2);
+        details.dataset.loaded = 'true';
+      }));
+      document.querySelectorAll('.review-draft').forEach(button => button.addEventListener('click', () => reviewDraft(button.dataset.id, button.dataset.op)));
+    }
+    async function reviewDraft(id, operation) {
+      if (operation === 'ai-review') {
+        message('#drafts-message', 'AI is reviewing lesson accuracy, clarity, examples, task alignment, and quiz correctness…');
+        try {
+          const result = await call('review-content', { version_id: id });
+          const review = result.review;
+          message('#drafts-message', result.repaired
+            ? (review.passed ? `AI found and repaired issues, then passed the updated draft (${review.score}/100). Verify the repaired content; human approval is still required.` : `AI attempted ${result.repair_attempts} repair(s), but the draft still needs human revision (${review.score}/100): ${(review.blocking_issues || []).join(' · ')}`)
+            : (review.passed
+              ? `AI review passed (${review.score}/100). A human must still verify the lesson before publication.`
+              : `AI review failed after ${result.repair_attempts || 0} repair attempt(s) (${review.score}/100): ${(review.blocking_issues || []).join(' · ')}`));
+          await loadDrafts();
+        } catch (error) {
+          message('#drafts-message', error.message || 'AI review failed. The lesson was not approved.');
+        }
+        return;
+      }
+      const label = operation === 'approve' ? 'approve and publish this draft' : 'reject this draft';
+      if (!confirm(`Are you sure you want to ${label}?`)) return;
+      message('#drafts-message', 'Saving review decision…');
+      try {
+        await call('publish-content', { operation, version_id: id });
+        message('#drafts-message', operation === 'approve' ? 'Approved. Publishing still depends on the project publishing setting.' : 'Draft rejected.');
+        await loadDrafts();
+      } catch (error) {
+        message('#drafts-message', error.message || 'Review action failed. Run a passing AI review and confirm publishing is configured.');
+      }
+    }
+    async function loadFeedback() {
+      const {
+        data,
+        error
+      } = await client.from('lesson_feedback').select('lesson_id,rating,report,comment,created_at').order('created_at', {
+        ascending: false
+      }).limit(12);
+      if (error) {
+        $('#feedback-list').textContent = 'Feedback is unavailable. Check the deployed migration and policies.';
+        return;
+      }
+      $('#feedback-list').innerHTML = data.length ? data.map(item => `<div class="admin-entry"><div class="admin-entry-head"><strong>${escapeHtml(item.lesson_id)}</strong><span class="admin-pill">${item.report?'REPORTED':escapeHtml(item.rating.replace('_',' ').toUpperCase())}</span></div>${item.comment?`<p class="admin-help">${escapeHtml(item.comment)}</p>`:''}<small class="admin-help">${escapeHtml(new Date(item.created_at).toLocaleString())}</small></div>`).join('') : '<p class="admin-help">No learner feedback has been submitted yet.</p>';
+    }
+         async function loadLearningSummary() {
+       try {
+         const { summary } = await call('get-learning-analytics');
+         const lessons = Object.entries(summary || {});
+         const total = lessons.reduce((sum, [, item]) => sum + item.opens, 0);
+         $('#learning-summary').innerHTML = `<h3 style="margin:15px 0 5px">Opt-in lesson signals</h3><p>${total} lesson opens across ${lessons.length} lessons. AI sees aggregated lesson counts only.</p>${lessons.length ? lessons.map(([id, item]) => `<div class="admin-entry"><strong>${escapeHtml(id)}</strong><div>${item.opens} opens · ${item.completions} completions · ${item.hints} hints · ${item.practice_attempts} practice checks (${item.practice_correct} correct) · ${item.quiz_attempts} quiz attempts (${item.quiz_correct} correct) · ${item.revisits} revisits · ${item.clarity_unclear} unclear ratings${item.average_confidence ? ` · confidence avg ${item.average_confidence}/5` : ''} · time ${escapeHtml(JSON.stringify(item.durations))} · device ${escapeHtml(JSON.stringify(item.devices))} · milestones ${escapeHtml(JSON.stringify(item.sections))}</div><small>Topics: ${escapeHtml((item.topics || []).join(', '))}</small></div>`).join('') : '<p>No opt-in lesson signals have arrived yet.</p>'}`;
+       } catch {
+         $('#learning-summary').textContent = 'Opt-in analytics unavailable. Apply the analytics migration and deploy the updated Edge Function.';
+       }
+     }
+     async function loadJobs() {
+
+      const {
+        data,
+        error
+      } = await client.from('improvement_jobs').select('id,job_type,status,result_version_id,error_code,created_at').order('created_at', {
+        ascending: false
+      }).limit(12);
+      if (error) {
+        $('#job-list').textContent = 'Job history unavailable. Check the deployed migration and admin policies.';
+        return;
+      }
+      $('#job-list').innerHTML = data.length ? data.map(job => `<div class="admin-entry admin-entry-head"><div><strong>${escapeHtml(job.job_type)}</strong><div class="admin-help">${escapeHtml(job.status)} · ${escapeHtml(new Date(job.created_at).toLocaleString())}${job.result_version_id?' · proposal saved':''}${job.error_code?' · '+escapeHtml(job.error_code):''}</div></div>${job.status==='queued'?`<button class="button secondary-button run-job" data-id="${escapeHtml(job.id)}">Process</button>`:''}</div>`).join('') : '<p>No improvement jobs have been queued.</p>';
+      document.querySelectorAll('.run-job').forEach(button => button.addEventListener('click', () => runJob({
+        job_id: button.dataset.id
+      })));
+    }
+         async function runJob(payload) {
+       if (busy) return;
+       busy = true;
+       message('#feedback-message', 'Processing aggregated learner signals…');
+       try {
+         if (payload.create) {
+           const queued = await call('create-analysis-job');
+           payload = { job_id: queued.job_id };
+         }
+         const result = await call('process-improvement-job', payload);
+
+        message('#feedback-message', `Analysis complete. A review proposal was saved${result.result_version_id ? ` (${result.result_version_id})` : ''}.`);
+                 await Promise.all([loadDrafts(), loadJobs(), loadLearningSummary()]);
+
+      } catch (error) {
+        message('#feedback-message', error.message || 'Analysis could not be completed.');
+        await loadJobs();
+      } finally {
+        busy = false;
+      }
+    }
+    $('#admin-login').addEventListener('submit', async event => {
+      event.preventDefault();
+      message('#login-message', 'Signing in…');
+      if (!client) {
+        message('#login-message', 'Account service is not configured. Check config.js and your network connection.');
+        return;
+      }
+      const {
+        data,
+        error
+      } = await client.auth.signInWithPassword({
+        email: $('#admin-email').value.trim(),
+        password: $('#admin-password').value
+      });
+      if (error) {
+        message('#login-message', 'Sign-in failed. Check your credentials and Supabase Auth settings.');
+        return;
+      }
+      session = data.session;
+      await refreshWorkspace();
+    });
+    async function signout() {
+      if (client) await client.auth.signOut();
+      session = null;
+      signoutUi();
+      message('#login-message', 'Signed out.');
+    }
+    $('#admin-signout').addEventListener('click', signout);
+    $('#denied-signout').addEventListener('click', signout);
+    $('#generate-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const button = event.currentTarget.querySelector('[type="submit"]');
+      button.disabled = true;
+      message('#generate-message', 'Generating and validating a draft…');
+      try {
+        const result = await call('generate-content', {
+          language: $('#draft-language').value,
+          difficulty: $('#draft-difficulty').value,
+          topic: $('#draft-topic').value.trim()
+        });
+        $('#draft-topic').value = '';
+        message('#generate-message', `Draft saved for review${result.draft?.lesson_id?`: ${result.draft.lesson_id}`:''}. It has not been published.`);
+        await loadDrafts();
+      } catch (error) {
+        message('#generate-message', error.message || 'Could not generate a draft. Check the function deployment and GROQ_API_KEY secret.');
+      } finally {
+        button.disabled = false;
+      }
+    });
+    $('#recommend-lessons').addEventListener('click', async event => {
+      const button = event.currentTarget;
+      const catalog = window.LOOPWISE_CONTENT?.courses;
+      if (!Array.isArray(catalog) || !catalog.length) {
+        message('#recommend-message', 'The current lesson catalog could not be loaded. Refresh the page and try again.');
+        return;
+      }
+      const lessons = catalog.flatMap(course => course.lessons.map(lesson => ({
+        id: lesson.id,
+        language: course.language,
+        difficulty: course.level,
+        title: lesson.title,
+        topics: lesson.topics,
+        summary: lesson.summary
+      })));
+      button.disabled = true;
+      $('#recommend-results').replaceChildren();
+      message('#recommend-message', `Reviewing ${lessons.length} current lessons for useful gaps…`);
+      try {
+        const result = await call('recommend-lessons', { lessons });
+        const recommendations = Array.isArray(result.recommendations) ? result.recommendations : [];
+        message('#recommend-message', result.summary || (recommendations.length ? 'Here are some ideas not currently covered.' : 'No clear gaps found in the current lesson list.'));
+                                  const savedRecommendations = new Set();
+          const bulkButton = recommendations.length ? `<button class="button secondary-button" type="button" id="recommend-all-drafts" style="margin:8px 0 16px">Create drafts for all ${recommendations.length} recommendations</button>` : '';
+          $('#recommend-results').innerHTML = bulkButton + recommendations.map((item, index) => `<article class="panel" style="margin:12px 0;padding:16px"><p class="eyebrow">${escapeHtml(item.language)} · ${escapeHtml(item.difficulty)}</p><h3 style="font:700 16px var(--font-heading);margin:0 0 8px">${escapeHtml(item.title)}</h3><p class="admin-help"><strong>Learning gap:</strong> ${escapeHtml(item.learning_gap)}</p><p class="admin-help"><strong>Why it’s distinct:</strong> ${escapeHtml(item.why_new)}</p><p class="admin-help"><strong>Prerequisites:</strong> ${escapeHtml(item.prerequisites || 'None')}</p><button class="button secondary-button recommended-draft" type="button" data-index="${index}">Create full lesson draft</button></article>`).join('');
+          const createRecommendedDraft = async index => {
+            const item = recommendations[index];
+            if (!item || savedRecommendations.has(index)) return true;
+            const draftButton = document.querySelector(`.recommended-draft[data-index="${index}"]`);
+            if (draftButton) draftButton.disabled = true;
+            try {
+              await call('generate-content', {
+                language: item.language,
+                difficulty: item.difficulty,
+                topic: item.title,
+                learning_gap: item.learning_gap,
+                why_new: item.why_new,
+                prerequisites: item.prerequisites
+              });
+              savedRecommendations.add(index);
+              if (draftButton) {
+                draftButton.textContent = 'Draft saved for review';
+                draftButton.disabled = true;
+              }
+              return true;
+            } catch (error) {
+              if (draftButton) draftButton.disabled = false;
+              return error.message || 'Could not create the lesson draft.';
+            }
+          };
+          const bulkDraftButton = $('#recommend-all-drafts');
+                    if (bulkDraftButton) bulkDraftButton.addEventListener('click', async () => {
+             bulkDraftButton.disabled = true;
+             const draftButtons = [...document.querySelectorAll('.recommended-draft')];
+             draftButtons.forEach(button => { if (!savedRecommendations.has(Number(button.dataset.index))) button.disabled = true; });
+             let failures = 0;
+             let firstFailure = '';
+             try {
+               for (let index = 0; index < recommendations.length; index++) {
+                 if (savedRecommendations.has(index)) continue;
+                 message('#recommend-message', `Creating lesson ${savedRecommendations.size + failures + 1} of ${recommendations.length}: “${recommendations[index].title}”…`);
+                 const result = await createRecommendedDraft(index);
+                 if (result !== true) { failures++; if (!firstFailure) firstFailure = result; }
+               }
+               await loadDrafts();
+               if (failures) {
+                 bulkDraftButton.textContent = `Retry ${failures} failed draft${failures === 1 ? '' : 's'}`;
+                 bulkDraftButton.disabled = false;
+                                   message('#recommend-message', `${recommendations.length - savedRecommendations.size} draft${recommendations.length - savedRecommendations.size === 1 ? '' : 's'} could not be created. Successful drafts are saved for human review. ${firstFailure}`);
+               } else {
+                 bulkDraftButton.textContent = 'All lesson drafts saved for review';
+                 bulkDraftButton.disabled = true;
+                 message('#recommend-message', `All ${savedRecommendations.size} lesson drafts are saved for human review. None have been published.`);
+               }
+             } catch (error) {
+               draftButtons.forEach(button => { if (!savedRecommendations.has(Number(button.dataset.index))) button.disabled = false; });
+               bulkDraftButton.textContent = 'Retry creating lesson drafts';
+               bulkDraftButton.disabled = false;
+               message('#recommend-message', error.message || 'Could not finish creating lesson drafts. Successful drafts remain saved for review.');
+             }
+           });
+           document.querySelectorAll('.recommended-draft').forEach(draftButton => draftButton.addEventListener('click', async () => {
+             const index = Number(draftButton.dataset.index);
+             if (!recommendations[index] || savedRecommendations.has(index)) return;
+             try {
+               message('#recommend-message', `Creating a full lesson draft for “${recommendations[index].title}”…`);
+               const result = await createRecommendedDraft(index);
+               if (result === true) {
+                 message('#recommend-message', `Full lesson draft saved for human review. It has not been published.`);
+                 await loadDrafts();
+               } else {
+                 message('#recommend-message', result);
+               }
+             } catch (error) {
+               draftButton.disabled = false;
+               message('#recommend-message', error.message || 'Could not create the lesson draft.');
+             }
+           }));
+      } catch (error) {
+        message('#recommend-message', error.message || 'Could not check the lesson catalog. Check the function deployment and AI service configuration.');
+      } finally {
+        button.disabled = false;
+      }
+    });
+    $('#analyze-feedback').addEventListener('click', () => runJob({
+      create: true
+    }));
+    $('#refresh-drafts').addEventListener('click', loadDrafts);
+    $('#refresh-jobs').addEventListener('click', loadJobs);
+    if (!config.supabaseUrl || !config.supabaseAnonKey) message('#login-message', 'Supabase is not configured yet. Set the public project URL and key in config.js.');
+    else {
+      try {
+        const {
+          createClient
+        } = await import('https://esm.sh/@supabase/supabase-js@2');
+        client = createClient(config.supabaseUrl, config.supabaseAnonKey, {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true
+          }
+        });
+        const {
+          data
+        } = await client.auth.getSession();
+        session = data.session;
+        if (session) await refreshWorkspace();
+        client.auth.onAuthStateChange((_event, next) => {
+          session = next;
+          if (next) refreshWorkspace();
+          else signoutUi();
+        });
+      } catch {
+        message('#login-message', 'Could not connect to Supabase. Check the project URL, public key, and network connection.');
+      }
+    }
+
+  </script>
+</body>
+
+</html>

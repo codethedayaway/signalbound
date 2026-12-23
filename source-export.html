@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>Project source export</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #0b1020; color: #edf1ff; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 2rem 1rem; }
+    main { max-width: 900px; margin: 0 auto; }
+    a { color: #9bb8ff; }
+    h1 { margin-bottom: .5rem; }
+    p { line-height: 1.6; color: #c2cbe0; }
+    .panel { margin-top: 1.5rem; padding: 1.25rem; border: 1px solid #34405c; border-radius: 1rem; background: #111a2e; }
+    .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1rem 0; }
+    button { border: 0; border-radius: .6rem; padding: .75rem 1rem; color: #fff; background: #526fe5; font: inherit; font-weight: 650; cursor: pointer; }
+    button:disabled { cursor: wait; opacity: .55; }
+    button.secondary { background: #293651; }
+    textarea { width: 100%; min-height: 55vh; padding: 1rem; resize: vertical; border: 1px solid #34405c; border-radius: .6rem; background: #080e1b; color: #edf1ff; font: .85rem/1.5 ui-monospace, monospace; }
+    #status { min-height: 1.5em; }
+    .small { font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="/">← Back to the app</a>
+    <h1>Project source export</h1>
+    <p>This page collects the project’s listed text files from this site and combines the files it can access. Copy the combined source or select it from the box below. Files that the host does not serve will be listed rather than silently omitted.</p>
+    <section class="panel" aria-label="Source export controls">
+      <div class="actions">
+        <button id="load-source" type="button">Load project files</button>
+        <button id="copy-source" class="secondary" type="button" disabled>Copy all available source</button>
+      </div>
+      <p id="status" role="status" aria-live="polite">Ready to load the project files.</p>
+      <textarea id="source-output" aria-label="Combined project source" spellcheck="false" placeholder="The combined source will appear here."></textarea>
+      <p class="small">Only files served by this site can be collected here. Private deployment files, secrets, and files blocked by the host cannot be retrieved by a browser page.</p>
+    </section>
+  </main>
+  <script src="/source-export.js"></script>
+</body>
+</html>
