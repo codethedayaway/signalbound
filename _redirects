@@ -1,0 +1,12 @@
+/learn      /index.html#learn   301
+/game       /game.html          301
+/projects   /projects.html      301
+/signin     /signin.html        301
+
+/README.md             /   302
+/FEATURES_STATUS.md    /   302
+/.env.example          /   302
+/supabase/*            /   302
+/tests/*               /   302
+/.github/*             /   302
+/scripts/*             /   302
