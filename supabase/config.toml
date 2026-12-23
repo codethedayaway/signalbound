@@ -1,0 +1,5 @@
+[functions.loopwise]
+verify_jwt = false
+
+[functions.source-api]
+verify_jwt = false
