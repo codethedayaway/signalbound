@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin.html
+Disallow: /supabase-copy.html
+Disallow: /source-export.html
+Disallow: /setup.html
+Disallow: /tests/
+
+Sitemap: https://signalbound.pages.dev/sitemap.xml
