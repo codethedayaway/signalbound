@@ -38,6 +38,8 @@
 .signalbound-system:nth-of-type(4) .signalbound-planet { background:radial-gradient(circle at 30% 25%,#f2f5ff,#a997ff 22%,#574aa2 58%,#20213c 78%) }
 .signalbound-system:nth-of-type(5) .signalbound-planet { background:radial-gradient(circle at 30% 25%,#fff,#66d6a3 20%,#388a84 58%,#162c3a 78%) }
 .signalbound-system.locked .signalbound-planet { filter:grayscale(1); opacity:.48; box-shadow:none }
+.signalbound-system.discovered .signalbound-planet { border-color:#66d6a3; color:#071a18; background:radial-gradient(circle at 30% 25%,#f2fff8,#66d6a3 34%,#24795d 72%); box-shadow:0 0 28px #66d6a355 }
+.signalbound-system.discovered strong { color:var(--sb-teal) }
 .signalbound-system strong { font-size:11px }
 .signalbound-system small { max-width:110px; color:var(--sb-muted); font-size:10px; line-height:1.4 }
 .signalbound-tree-help { margin:0 0 9px; color:var(--sb-muted); font-size:11px }
@@ -173,6 +175,8 @@ button.signalbound-node-project { cursor:pointer }
 .signalbound-route-choices { display:grid; gap:8px; margin-top:12px }
 .signalbound-route-choices > p { margin:0; font-size:10px }
 .signalbound-route-choice strong { color:var(--sb-text); font-size:11px }
+.signalbound-route-choice.is-surveyed { border-color:#66d6a344 }
+.signalbound-route-choice.is-surveyed > strong { color:var(--sb-teal) }
 .signalbound-route-choice small { color:var(--sb-amber); font-size:9px }
 .signalbound-route-choice .button { margin-top:2px }
 .signalbound-progress { height:7px; overflow:hidden; border-radius:99px; background:#2a3853 }
@@ -224,6 +228,9 @@ button.signalbound-node-project { cursor:pointer }
 .signalbound-reports article strong { font-size:10px }
 .signalbound-reports article small,.signalbound-reports article p { margin:0; color:var(--sb-muted); font-size:9px }
 .signalbound-route-preview { display:block; color:var(--sb-teal)!important; line-height:1.4 }
+.signalbound-bounty { display:grid; gap:4px; padding:11px 12px; border:1px solid #ffca7566; border-radius:10px; background:#ffca750c }
+.signalbound-bounty strong { color:var(--sb-amber); font-size:11px }
+.signalbound-bounty p { margin:0; color:var(--sb-muted); font-size:10px }
 .signalbound-event { display:grid; gap:7px; padding:10px; border:1px solid #a997ff66; border-radius:9px; background:#a997ff0d }
 .signalbound-event strong { color:var(--sb-violet); font-size:10px }
 .signalbound-event p { font-size:10px }
