@@ -38,6 +38,16 @@ test('legacy and malformed saved state are safely normalized', () => {
   assert.deepEqual(JSON.parse(JSON.stringify(state.tutorHistory.p1)), [{ role: 'user', content: '<img>' }]);
 });
 
+test('progressive lesson hints preserve level three and clamp invalid levels', () => {
+  const levelThree = core.sanitizeState({ lessonFlow: { p1: { hintLevel: 3 } } }, ['p1'], []);
+  const tooHigh = core.sanitizeState({ lessonFlow: { p1: { hintLevel: 99 } } }, ['p1'], []);
+  const invalid = core.sanitizeState({ lessonFlow: { p1: { hintLevel: -2 } } }, ['p1'], []);
+
+  assert.equal(levelThree.lessonFlow.p1.hintLevel, 3);
+  assert.equal(tooHigh.lessonFlow.p1.hintLevel, 3);
+  assert.equal(invalid.lessonFlow.p1.hintLevel, 0);
+});
+
 test('learning activity dates and tutor ratings are validated during import', () => {
   const state = core.sanitizeState({
     activeDates: ['2025-01-02', '2025-01-02', '2025-02-30', 'not-a-date'],

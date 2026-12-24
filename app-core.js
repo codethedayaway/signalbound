@@ -73,7 +73,7 @@
           predictionSubmitted: progress.predictionSubmitted === true,
           predictionPassed: progress.predictionPassed === true,
           codePassed: progress.codePassed === true,
-          hintLevel: Number.isInteger(progress.hintLevel) ? Math.max(0, Math.min(2, progress.hintLevel)) : 0,
+          hintLevel: Number.isInteger(progress.hintLevel) ? Math.max(0, Math.min(3, progress.hintLevel)) : 0,
           draft: typeof progress.draft === 'string' ? progress.draft.slice(0, 20000) : ''
         };
       }

@@ -80,7 +80,7 @@ Status meanings: complete = behavior implemented and verified; partially complet
 | 65 | P0 | complete | Each example includes explanation. |
 | 66 | P0 | complete | Lesson knowledge checks with answer feedback. |
 | 67 | P0 | complete | Practice writing area embedded per lesson. |
-| 68 | P1 | partially complete | Hint button; multi-stage progressive hints not built. |
+| 68 | P1 | complete | Three-stage progressive hints with saved reveal state and a terminal disabled state. |
 | 69 | P0 | complete | Reveal solution and explanation after attempting. |
 | 70 | P1 | partially complete | Common mistakes/debugging guidance in lesson template. |
 | 71 | P1 | partially complete | General beginner debugging steps. |

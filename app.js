@@ -890,6 +890,11 @@ function renderLesson() {
     step: 0, maxStep: 0, predictionChoice: -1, predictionSubmitted: false,
     predictionPassed: false, codePassed: false, hintLevel: 0, draft: ''
   };
+  const hintStages = [
+    'First identify what the task asks you to create or change.',
+    current.hint,
+    `Break the task into the smallest steps. Compare your names and structure with the example, then change one piece at a time. ${current.hint}`
+  ];
   state.lessonFlow ||= {};
   state.lessonFlow[current.id] = step;
         const hasEditor = editorLanguage(course.language);
@@ -907,6 +912,12 @@ function renderLesson() {
   <section class="lesson-flow-panel" data-flow-panel="4" ${step.step === 4 ? '' : 'hidden'}><p class="lesson-flow-kicker">Check your thinking</p><h3>Review the evidence</h3><div class="lesson-takeaway"><strong>Prediction</strong><p>${step.predictionPassed ? 'Correct—your answer matches the lesson check.' : step.predictionSubmitted ? 'Not correct yet. Return to Predict to try again; you can also review the explanation below.' : 'Not answered yet. Return to Predict and make a choice.'}</p><p>${esc(current.explain)}</p></div>${hasEditor ? `<div class="lesson-practice"><h4>Source-pattern check</h4><p>This optional check looks for the expected code pattern in your local editor. It does not execute your code or inspect output.</p><button type="button" class="button secondary-button" id="check-source">${step.codePassed ? '✓ Pattern found' : 'Check source pattern'}</button><p class="feedback" id="source-feedback" aria-live="polite">${step.codePassed ? 'Expected source pattern found. This is not a runtime test.' : ''}</p></div>` : ''}<p class="practice-help">You can continue after reviewing the evidence. To finish the lesson, answer the prediction correctly or pass the optional source-pattern check.</p><button type="button" class="button secondary-button" data-return-predict>Return to prediction</button></section>
   <section class="lesson-flow-panel" data-flow-panel="5" ${step.step === 5 ? '' : 'hidden'}><p class="lesson-flow-kicker">Debrief</p><h3>Carry this forward</h3><div class="lesson-takeaway"><strong>Remember</strong><p>${esc(current.summary)} ${course.language === 'GDScript' ? 'These examples assume Godot 4.x; scene setup may be required.' : ''}</p><p>When something goes wrong, check the first useful error, inspect the named line and its values, then change one thing at a time.</p></div><label class="note-label">Private note<textarea id="lesson-note" placeholder="Save a thought for next time…">${esc(state.notes[current.id] || '')}</textarea></label><div class="lesson-actions"><button class="button secondary-button" id="save-note">Save note</button><button class="button secondary-button" id="save-bookmark">${state.bookmarks.includes(current.id) ? '★ Saved' : '☆ Bookmark lesson'}</button><button class="button secondary-button" id="lesson-rating">♡ Helpful</button><button class="button secondary-button" id="lesson-report">Report an issue</button></div><div class="lesson-actions"><span class="practice-help">Was this lesson clear?</span><button class="button secondary-button clarity-rating" data-rating="clear">Yes</button><button class="button secondary-button clarity-rating" data-rating="unclear">Needs work</button><label class="practice-help">Confidence <select id="confidence-rating" aria-label="Confidence rating"><option value="">Skip</option><option value="1">1 · Not yet</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5 · Confident</option></select></label></div><p class="feedback" id="finish-feedback" aria-live="polite">${canFinish ? 'Lesson ready to complete.' : 'To complete, answer the prediction correctly or pass the optional source-pattern check.'}</p></section>
   <footer class="lesson-flow-footer"><button type="button" class="button secondary-button" id="flow-back" ${step.step === 0 ? 'disabled' : ''}>← Back</button><span class="practice-help">Step ${step.step + 1} of ${LESSON_FLOW_STEPS.length} · progress saves automatically</span>${step.step < 5 ? '<button type="button" class="button button-primary" id="flow-next">Next step →</button>' : `<button type="button" class="button button-primary" id="complete-lesson" ${canFinish ? '' : 'disabled'}>${lessonTab < course.lessons.length - 1 ? 'Complete & continue →' : 'Finish lesson'}</button>`}</footer></article></div>`;
+
+  const hintButton = container.querySelector('#show-hint');
+  const hintFeedback = container.querySelector('#hint-feedback');
+  hintButton.textContent = step.hintLevel >= hintStages.length ? 'All hints revealed' : step.hintLevel ? `Show a hint (${step.hintLevel}/${hintStages.length})` : 'Show a hint';
+  hintButton.disabled = step.hintLevel >= hintStages.length;
+  hintFeedback.textContent = step.hintLevel ? hintStages[Math.min(step.hintLevel, hintStages.length) - 1] : 'Hints are optional and become more specific one step at a time.';
 
   container.querySelector('#download-lesson-transcript')?.addEventListener('click', () => {
     const transcript = [
@@ -1000,10 +1011,13 @@ function renderLesson() {
     if (step.step === 5) refreshFinishButton();
   };
   container.querySelector('#show-hint')?.addEventListener('click', () => {
-    step.hintLevel = Math.min(2, step.hintLevel + 1);
-    const text = step.hintLevel === 1 ? current.hint : `Break the task into the smallest steps. Compare your names and structure with the example, then change one piece at a time. ${current.hint}`;
+    if (step.hintLevel >= hintStages.length) return;
+    step.hintLevel = Math.min(hintStages.length, step.hintLevel + 1);
+    const text = hintStages[step.hintLevel - 1];
     container.querySelector('#hint-feedback').textContent = text;
-    container.querySelector('#show-hint').textContent = `Show a hint (${step.hintLevel}/2)`;
+    const button = container.querySelector('#show-hint');
+    button.textContent = step.hintLevel >= hintStages.length ? 'All hints revealed' : `Show a hint (${step.hintLevel}/${hintStages.length})`;
+    button.disabled = step.hintLevel >= hintStages.length;
     recordLearningEvent(current.id, 'hint_used');
     persist();
   });
