@@ -61,3 +61,9 @@ test('catalog choices and route identity match the available learner experience'
   assert.match(projects, /Projects — Signalbound/);
   assert.match(projects, /aria-label="Signalbound home"/);
 });
+
+test('clean page routes do not redirect back to their own .html paths', () => {
+  const redirects = readFileSync(new URL('../_redirects', import.meta.url), 'utf8');
+  assert.match(redirects, /^\/learn\s+\/#learn/m);
+  assert.doesNotMatch(redirects, /^\/(?:game|projects|signin)\s+\/\w+\.html/m);
+});
