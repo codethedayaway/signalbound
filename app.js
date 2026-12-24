@@ -12,6 +12,11 @@ if (!courses || !reference || typeof validateCourses !== 'function' || !core) {
 let createClient = null;
 let signalboundNotice = '';
 let activeEditorCode = '';
+let activeSignalboundReviewId = null;
+let reviewSyncTimer = null;
+let reviewSyncRunning = false;
+let reviewSyncAgain = false;
+let reviewsNeedSync = false;
 const passedLessons = new Set();
 const STORAGE = 'loopwise.v1';
 const config = window.LOOPWISE_CONFIG || {};
@@ -54,6 +59,7 @@ function stateStorageKey(userId = session?.user?.id) {
   }
      if (session) {
      queueProgressSync();
+       if (reviewsNeedSync) queueReviewsSync();
      if (state.analyticsConsent && state.analyticsEvents.length) flushLearningEvents();
    }
  }
@@ -186,14 +192,15 @@ function stateStorageKey(userId = session?.user?.id) {
      session = nextSession;
    window.dispatchEvent(new CustomEvent('loopwise:projects-auth', { detail: { client: supabase, session } }));
    if (previousUserId === nextUserId) return;
+   reviewsNeedSync = false;
 
      const nextKey = stateStorageKey(nextUserId);
    let nextState;
    try {
      const hasSavedAccountState = Boolean(nextUserId && localStorage.getItem(nextKey) !== null);
      nextState = loadState(hasSavedAccountState ? nextKey : STORAGE);
-     // Only merge guest data on a guest-to-account transition; never mix two accounts.
-     if (nextUserId && !previousUserId && hasSavedAccountState) {
+     // Merge guest data on every guest-to-account transition; never mix two accounts.
+     if (nextUserId && !previousUserId) {
        const guestState = loadState(STORAGE);
        nextState.completed = [...new Set([...nextState.completed, ...guestState.completed])];
        nextState.bookmarks = [...new Set([...nextState.bookmarks, ...guestState.bookmarks])];
@@ -201,6 +208,10 @@ function stateStorageKey(userId = session?.user?.id) {
        nextState.xp = Math.max(nextState.xp, guestState.xp);
        nextState.notes = { ...guestState.notes, ...nextState.notes };
        nextState.ratings = { ...guestState.ratings, ...nextState.ratings };
+       nextState.tutorRatings = { ...guestState.tutorRatings, ...nextState.tutorRatings };
+       nextState.tutorHistory = { ...guestState.tutorHistory, ...nextState.tutorHistory };
+       nextState.analyticsAttemptCounts = { ...guestState.analyticsAttemptCounts, ...nextState.analyticsAttemptCounts };
+       nextState.reviews = { ...guestState.reviews, ...nextState.reviews };
      }
      localStorage.setItem(nextKey, JSON.stringify(nextState));
    } catch (error) {
@@ -229,14 +240,17 @@ function queueProgressSync() {
   }, 300);
 }
 
+function queueReviewsSync() {
+  clearTimeout(reviewSyncTimer);
+  reviewSyncTimer = setTimeout(() => {
+    syncSpacedReviews().catch(error => {
+      console.warn('Review schedules remain saved on this device:', error.message);
+    });
+  }, 500);
+}
+
 function esc(value = '') {
-  return String(value).replace(/[&<>"']/g, c => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  } [c]))
+  return core.escapeHtml(value);
 }
 
 function editorLanguage(language) {
@@ -313,6 +327,66 @@ const signalboundNodes = [
   { id: 'data-archive', title: 'Reading archive', module: 'Data archive', description: 'Collect and organize readings from multiple scans.', lessons: ['py-lists', 'py-dicts', 'js-arrays', 'js-objects', 'gd-arrays'], requires: ['repeat-scan'], x: 40, y: 484 },
   { id: 'relay-network', title: 'Relay network', module: 'Relay beacon', description: 'Connect the probe network and restore the long-range beacon.', lessons: ['py-project', 'js-project', 'gd-project'], requires: ['repeat-scan', 'anomaly-response', 'routines', 'data-archive'], x: 370, y: 484 }
 ];
+const reviewIntelFragments = [
+  { id: 'first-signal', text: 'ARCHIVE FRAGMENT 01: “The relay was never silent. It was waiting for someone to remember the route.”' },
+  { id: 'relay-coordinate', text: 'ARCHIVE FRAGMENT 02: “Coordinates repeat at the interval of a careful mind. The signal rewards those who return.”' },
+  { id: 'archive-message', text: 'ARCHIVE FRAGMENT 03: “If you can hear this, the network—and its explorers—are not lost.”' }
+];
+
+function isReviewDue(lessonId, now = Date.now()) {
+  if (!state.completed.includes(lessonId)) return false;
+  const review = state.reviews?.[lessonId];
+  return !review || Date.parse(review.dueAt) <= now;
+}
+
+function dueReviewForNode(node) {
+  return node.lessons.map(id => findLesson(id)).filter(result =>
+    result && isReviewDue(result.lesson.id)
+  ).sort((a, b) => {
+    const aDue = Date.parse(state.reviews?.[a.lesson.id]?.dueAt || 0);
+    const bDue = Date.parse(state.reviews?.[b.lesson.id]?.dueAt || 0);
+    return aDue - bDue;
+  })[0] || null;
+}
+
+function renderSignalboundReview(content, lesson) {
+  content.innerHTML = `<p><strong>Signal fading · recalibrate ${esc(lesson.title)}</strong></p><p>Take a quick recall check to restore this probe memory. A successful scan returns <strong>5 research data</strong> and may reveal archived signal intel.</p><fieldset class="signalbound-review-options"><legend>${esc(lesson.question)}</legend>${lesson.options.map((option, index) => `<label><input type="radio" name="signalbound-review-answer" value="${index}"> ${esc(option)}</label>`).join('')}</fieldset><button class="button" type="button" id="signalbound-review-submit">Recalibrate signal</button><button class="button secondary-button" type="button" id="signalbound-review-cancel">Return to expedition</button><p class="signalbound-review-status" id="signalbound-review-status" role="status" aria-live="polite"></p>`;
+  content.querySelector('#signalbound-review-cancel').onclick = () => {
+    activeSignalboundReviewId = null;
+    renderSignalbound();
+  };
+  content.querySelector('#signalbound-review-submit').onclick = () => {
+    const choice = content.querySelector('input[name="signalbound-review-answer"]:checked');
+    const status = content.querySelector('#signalbound-review-status');
+    if (!choice) {
+      status.textContent = 'Choose an answer to recalibrate the signal.';
+      return;
+    }
+    const correct = Number(choice.value) === lesson.answer;
+    const now = Date.now();
+    const existing = state.reviews?.[lesson.id] || { interval: 1, repetitions: 0, ease: 2.5 };
+    const review = window.LOOPWISE_REPETITION.scheduleReview(existing, correct ? 'good' : 'again', now);
+    state.reviews ||= {};
+    state.reviews[lesson.id] = review;
+    reviewsNeedSync = true;
+    let rewardMessage = 'The signal is still faint. A new scan window opens tomorrow—no progress lost.';
+    if (correct) {
+      state.game.data = Math.min(1_000_000_000, state.game.data + 5);
+      const fragment = reviewIntelFragments.find(item => !state.game.reviewIntel.includes(item.id));
+      if (fragment) {
+        state.game.reviewIntel.push(fragment.id);
+        rewardMessage = `${fragment.text} +5 research data.`;
+      } else {
+        rewardMessage = 'Signal restored. +5 research data added to your archive.';
+      }
+    }
+    signalboundNotice = `${correct ? 'Probe memory restored.' : 'Calibration incomplete.'} ${rewardMessage}`;
+    activeSignalboundReviewId = null;
+    persist();
+    renderSignalbound();
+    renderDashboard();
+  };
+}
 
 function signalboundTreeLinks(nodes, statuses) {
   const byId = Object.fromEntries(nodes.map(node => [node.id, node]));
@@ -362,26 +436,39 @@ function renderSignalbound() {
 
   document.querySelector('#signalbound-nodes').innerHTML = signalboundTreeLinks(signalboundNodes, nodeStates) + signalboundNodes.map(node => {
     const status = nodeStates[node.id].status;
+    const dueReview = dueReviewForNode(node);
     const matchingLesson = node.lessons.map(id => findLesson(id)).find(result => result && !state.completed.includes(result.lesson.id)) || node.lessons.map(id => findLesson(id)).find(Boolean);
     const prerequisiteNames = node.requires.map(id => signalboundNodes.find(item => item.id === id)?.title).filter(Boolean);
     const requires = prerequisiteNames.length ? prerequisiteNames.join(' + ') : 'Core system';
-    const label = status === 'complete' ? 'Module installed ✓' : status === 'available' ? 'Start a matching lesson →' : `Locked · install ${requires}`;
+    const label = dueReview ? `Signal fading · review ${dueReview.lesson.title}` : status === 'complete' ? 'Module installed ✓' : status === 'available' ? 'Start a matching lesson →' : `Locked · install ${requires}`;
     const icon = node.module.split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase();
-    return `<button type="button" class="signalbound-node ${status}" style="--node-x:${node.x}px;--node-y:${node.y}px" data-signalbound-node="${esc(node.id)}" aria-label="${esc(`${node.title}. ${status === 'locked' ? `Locked; requires ${requires}.` : status === 'complete' ? 'Module installed.' : 'Available; start a matching lesson.'}`)}" ${status === 'locked' || !matchingLesson ? 'disabled' : ''}><span class="signalbound-node-topline"><span class="signalbound-node-icon" aria-hidden="true">${esc(icon)}</span><span class="signalbound-node-state">${status === 'complete' ? 'ONLINE' : status === 'available' ? 'READY' : 'LOCKED'}</span></span><strong>${esc(node.title)}</strong><span class="signalbound-node-description">${esc(node.description)}</span><span class="signalbound-node-requires">${node.requires.length ? 'REQ · ' : ''}${esc(requires)}</span><span class="signalbound-node-status">${esc(label)}</span></button>`;
+    return `<button type="button" class="signalbound-node ${status} ${dueReview ? 'review-due' : ''}" style="--node-x:${node.x}px;--node-y:${node.y}px" data-signalbound-node="${esc(node.id)}" aria-label="${esc(`${node.title}. ${dueReview ? `Review due for ${dueReview.lesson.title}.` : status === 'locked' ? `Locked; requires ${requires}.` : status === 'complete' ? 'Module installed.' : 'Available; start a matching lesson.'}`)}" ${status === 'locked' || (!matchingLesson && !dueReview) ? 'disabled' : ''}><span class="signalbound-node-topline"><span class="signalbound-node-icon" aria-hidden="true">${esc(icon)}</span><span class="signalbound-node-state">${dueReview ? 'SIGNAL FADE' : status === 'complete' ? 'ONLINE' : status === 'available' ? 'READY' : 'LOCKED'}</span></span><strong>${esc(node.title)}</strong><span class="signalbound-node-description">${esc(node.description)}</span><span class="signalbound-node-requires">${node.requires.length ? 'REQ · ' : ''}${esc(requires)}</span><span class="signalbound-node-status">${esc(label)}</span></button>`;
   }).join('');
   document.querySelectorAll('[data-signalbound-node]').forEach(button => button.addEventListener('click', () => {
     const node = signalboundNodes.find(item => item.id === button.dataset.signalboundNode);
     if (!node || nodeStates[node.id].status === 'locked') return;
     const preferred = state.profile?.preferredLanguage;
     const lessons = node.lessons.map(id => findLesson(id)).filter(Boolean);
+    const dueReview = dueReviewForNode(node);
+    if (dueReview) {
+      activeSignalboundReviewId = dueReview.lesson.id;
+      renderSignalbound();
+      return;
+    }
     const target = lessons.find(item => item.course.language === preferred && !state.completed.includes(item.lesson.id))
       || lessons.find(item => !state.completed.includes(item.lesson.id)) || lessons[0];
     if (target) openLesson(target.lesson);
   }));
 
   const content = document.querySelector('#signalbound-expedition-content');
+  const activeReview = activeSignalboundReviewId && findLesson(activeSignalboundReviewId);
+  if (activeSignalboundReviewId && (!activeReview || !isReviewDue(activeSignalboundReviewId))) {
+    activeSignalboundReviewId = null;
+  }
   const active = game.activeExpedition && signalboundRoutes.find(route => route.id === game.activeExpedition.id);
-  if (active) {
+  if (activeReview && isReviewDue(activeReview.lesson.id)) {
+    renderSignalboundReview(content, activeReview.lesson);
+  } else if (active) {
     const elapsed = Math.min(3600, Math.max(0, (Date.now() - Date.parse(game.activeExpedition.startedAt)) / 1000));
     const remaining = Math.max(0, Math.ceil(active.seconds - elapsed));
     content.innerHTML = `<p><strong>${esc(active.title)} in progress</strong></p><p>${remaining ? `Probe returns in <span id="signalbound-countdown">${formatSignalboundTime(remaining)}</span>. You can keep learning while it travels.` : 'The probe is back with its findings.'}</p><button class="button" id="signalbound-claim" type="button" ${remaining ? 'disabled' : ''}>${remaining ? 'Expedition underway…' : `Claim ${active.reward} data`}</button>`;
@@ -1041,6 +1128,15 @@ function unlockLessonContinue(id) {
    if (!state.completed.includes(id)) {
      recordLearningEvent(id, 'lesson_complete');
      state.completed.push(id);
+     state.reviews ||= {};
+     state.reviews[id] ||= {
+       dueAt: new Date(Date.now() + 86_400_000).toISOString(),
+       interval: 1,
+       repetitions: 0,
+       ease: 2.5,
+       updatedAt: new Date().toISOString()
+     };
+     reviewsNeedSync = true;
 
          recordActiveDay();
      changed = true;
@@ -1098,10 +1194,17 @@ function toast(message, actionLabel = '', action = null) {
   clearTimeout(toastTimeout);
   toastTimeout = setTimeout(() => t.classList.remove('show'), actionLabel ? 7000 : 2400);
 }
+const dialogOpeners = new WeakMap();
 function showDialog(dialog) {
   if (!dialog) return;
+  dialogOpeners.set(dialog, document.activeElement);
   if (typeof dialog.showModal === 'function') dialog.showModal();
   else dialog.setAttribute('open', '');
+  dialog.querySelector('[autofocus], button, input, select, textarea')?.focus();
+  dialog.addEventListener('close', () => {
+    const opener = dialogOpeners.get(dialog);
+    if (opener instanceof HTMLElement && document.contains(opener)) opener.focus();
+  }, { once: true });
 }
 function closeDialog(dialog) {
   if (!dialog) return;
@@ -1190,7 +1293,65 @@ async function mergeRemoteProgress(user) {
     state.bookmarks = [...new Set([...(state.bookmarks || []), ...(data.bookmarked_ids || [])])];
     localStorage.setItem(stateStorageKey(user.id), JSON.stringify(state));
   }
+  try {
+    await syncSpacedReviews();
+  } catch (error) {
+    console.warn('Review schedules remain saved on this device:', error.message);
+  }
   await syncProgress();
+}
+
+async function syncSpacedReviews() {
+  if (!supabase || !session) return;
+  if (reviewSyncRunning) {
+    reviewSyncAgain = true;
+    return;
+  }
+  reviewSyncRunning = true;
+  const userId = session.user.id;
+  try {
+    const { data: remote, error: readError } = await supabase.from('spaced_reviews')
+      .select('lesson_id,interval_days,repetitions,ease,due_at,updated_at')
+      .eq('user_id', userId);
+    if (readError) throw readError;
+    if (!session || session.user.id !== userId) return;
+    state.reviews ||= {};
+    for (const row of remote || []) {
+      const local = state.reviews[row.lesson_id];
+      const remoteUpdated = Date.parse(row.updated_at);
+      if (!local || (Number.isFinite(remoteUpdated) && remoteUpdated > Date.parse(local.updatedAt || 0))) {
+        state.reviews[row.lesson_id] = {
+          interval: Math.max(1, Math.min(365, Number(row.interval_days) || 1)),
+          repetitions: Math.max(0, Number(row.repetitions) || 0),
+          ease: Math.max(1.3, Math.min(3.5, Number(row.ease) || 2.5)),
+          dueAt: new Date(row.due_at).toISOString(),
+          updatedAt: new Date(row.updated_at).toISOString()
+        };
+      }
+    }
+    const rows = Object.entries(state.reviews).map(([lesson_id, review]) => ({
+      user_id: userId,
+      lesson_id,
+      interval_days: review.interval,
+      repetitions: review.repetitions,
+      ease: review.ease,
+      due_at: review.dueAt,
+      updated_at: review.updatedAt
+    }));
+    if (rows.length) {
+      const { error: writeError } = await supabase.from('spaced_reviews').upsert(rows, { onConflict: 'user_id,lesson_id' });
+      if (writeError) throw writeError;
+    }
+    if (!session || session.user.id !== userId) return;
+    localStorage.setItem(stateStorageKey(userId), JSON.stringify(state));
+    reviewsNeedSync = false;
+  } finally {
+    reviewSyncRunning = false;
+    if (reviewSyncAgain) {
+      reviewSyncAgain = false;
+      queueReviewsSync();
+    }
+  }
 }
 
 function renderAuth() {

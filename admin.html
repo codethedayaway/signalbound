@@ -351,6 +351,8 @@
   </main>
   <script src="/courses.js"></script>
   <script src="/config.js"></script>
+  <script src="/dom-utils.js"></script>
+  <script src="/platform/api-contracts.js"></script>
   <script type="module">
     const $ = (s) => document.querySelector(s);
     const config = window.LOOPWISE_CONFIG || {};
@@ -360,13 +362,7 @@
     const message = (selector, text) => {
       $(selector).textContent = text || '';
     };
-    const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, c => ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;'
-    } [c]));
+    const escapeHtml = (value = '') => window.LOOPWISE_DOM?.escapeHtml(value) ?? String(value ?? '');
     const setVisible = (selector, visible) => $(selector).classList.toggle('hidden', !visible);
     const rateLimitSnapshots = {};
     function resetDurationSeconds(reset) {

@@ -21,3 +21,18 @@ test('lesson transcript, tutor ratings, and reduced-motion support are present',
   assert.match(css, /prefers-reduced-motion/);
   assert.match(css, /\.high-contrast/);
 });
+
+test('shared DOM utilities and dialog focus restoration are present', () => {
+  const dom = readFileSync(new URL('../dom-utils.js', import.meta.url), 'utf8');
+  assert.match(dom, /escapeHtml/);
+  assert.match(dom, /setText/);
+  assert.match(app, /dialogOpeners/);
+  assert.match(app, /opener instanceof HTMLElement/);
+});
+
+test('Signalbound exposes an optional recall review and non-blocking reward', () => {
+  assert.match(app, /Signal fading · review/);
+  assert.match(app, /Recalibrate signal/);
+  assert.match(app, /no progress lost/);
+  assert.match(app, /reviewIntelFragments/);
+});

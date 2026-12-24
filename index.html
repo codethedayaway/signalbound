@@ -91,7 +91,7 @@
       <section class="daily-checkin" aria-labelledby="daily-title"><p class="eyebrow">DAILY CHECK-IN</p><h2 id="daily-title">One quick question</h2><p id="daily-question"></p><div id="daily-options"></div><p id="daily-feedback" role="status" aria-live="polite"></p><button type="button" id="new-question" class="button secondary-button">Try another question</button><button type="button" id="continue-button" class="button button-primary">Continue learning →</button></section>
 
       <section class="reference-section" aria-labelledby="reference-title"><p class="eyebrow">QUICK REFERENCE</p><h2 id="reference-title">Code reference</h2><div id="reference-grid" class="reference-grid"></div><label for="glossary-search">Search concepts <input id="glossary-search" type="search" placeholder="Search the glossary"></label><div id="glossary-results"></div></section>
-      <section class="account-help"><p id="home-sync-copy">Your progress is saved in this browser. Sign in to sync across devices.</p><button type="button" id="home-sync-action" class="text-link">Sync progress →</button><label for="text-size">Text size <select id="text-size"><option value="normal">Normal</option><option value="large">Large</option></select></label><button type="button" id="high-contrast" aria-pressed="false">High contrast: off</button><button type="button" id="export-progress">Export my learning data</button><p id="export-status" role="status"></p></section>
+      <section class="account-help"><p id="home-sync-copy">Your progress is saved in this browser. Sign in to sync across devices.</p><button type="button" id="home-sync-action" class="text-link">Sync progress →</button><label for="text-size">Text size <select id="text-size" aria-label="Text size"><option value="normal">Normal</option><option value="large">Large</option></select></label><button type="button" id="high-contrast" aria-pressed="false">High contrast: off</button><button type="button" id="export-progress">Export my learning data</button><p id="export-status" role="status"></p></section>
     </main>
   </div>
 
@@ -107,6 +107,15 @@
   <script src="/config.js"></script>
   <script src="/courses.js"></script>
   <script src="/app-core.js"></script>
+  <script src="/dom-utils.js"></script>
+  <script src="/platform/store.js"></script>
+  <script src="/platform/spaced-repetition.js"></script>
+  <script src="/platform/grading.js"></script>
+  <script src="/platform/execution-provider.js"></script>
+  <script src="/platform/i18n.js"></script>
+  <script src="/platform/offline-sync.js"></script>
+  <script src="/platform/privacy.js"></script>
+  <script src="/platform/api-contracts.js"></script>
   <script src="/python-runtime.js"></script>
   <script type="module" src="/supabase-client.js"></script>
   <script src="/turnstile.js"></script>

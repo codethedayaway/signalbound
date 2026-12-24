@@ -151,7 +151,7 @@
   let cloudSaveRunning = false;
   let cloudSaveQueued = false;
   let notice = '';
-  const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  const esc = value => window.LOOPWISE_DOM?.escapeHtml(value) ?? String(value ?? '');
   const key = () => session?.user?.id ? `loopwise.v1.user.${session.user.id}` : 'loopwise.v1';
 
   function redirectToSignIn() { location.replace(signInUrl); }

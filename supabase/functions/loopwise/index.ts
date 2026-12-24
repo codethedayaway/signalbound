@@ -758,6 +758,7 @@ Deno.serve(async (req: Request) => {
     const raw = await req.text();
     if (raw.length > 16000) return withRequestId(fail('invalid_request', 'Request is too large.'), diagnostics.requestId);
     try { body = JSON.parse(raw); } catch { return withRequestId(fail('invalid_request', 'Invalid JSON body.'), diagnostics.requestId); }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return withRequestId(fail('invalid_request', 'Request body must be a JSON object.'), diagnostics.requestId);
     diagnostics.stage = 'request.authenticate';
     const auth = await authFor(req);
          if (!auth) return withRequestId(fail('unauthorized', 'Sign in to use this service.', 401), diagnostics.requestId);

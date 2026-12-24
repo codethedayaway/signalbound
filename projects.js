@@ -1,6 +1,6 @@
 (function initLoopwiseProjects() {
   const $ = selector => document.querySelector(selector);
-  const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
+  const escapeHtml = value => window.LOOPWISE_DOM?.escapeHtml(value) ?? String(value ?? '');
   const form = $('#project-create-form');
   if (!form) return;
 

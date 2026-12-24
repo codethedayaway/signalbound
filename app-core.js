@@ -1,7 +1,7 @@
 (function exposeLoopwiseCore(root) {
   'use strict';
 
-  const STATE_SCHEMA_VERSION = 1;
+  const STATE_SCHEMA_VERSION = 3;
   const EVENT_TYPES = new Set([
     'section_milestone', 'lesson_exit', 'lesson_pause', 'lesson_resume',
     'lesson_revisit', 'next_step', 'lesson_open', 'hint_used', 'practice_check',
@@ -18,8 +18,8 @@
       completed: [], bookmarks: [], notes: {}, lessonFlow: {}, xp: 0, xpAwarded: [],
       questionDate: '', questionDone: false, dailyRewardDate: '', lastActiveDate: '', activeDates: [], theme: 'system',
       profile: {}, ratings: {}, tutorRatings: {}, onboardingDone: false, tutorHistory: {},
-      analyticsConsent: false, analyticsEvents: [], analyticsAttemptCounts: [],
-      game: { data: 0, discovered: [], activeExpedition: null }
+      analyticsConsent: false, analyticsEvents: [], analyticsAttemptCounts: {}, reviews: {},
+      game: { data: 0, discovered: [], activeExpedition: null, reviewIntel: [] }
     };
   }
 
@@ -43,7 +43,21 @@
     clean.completed = uniqueKnown(saved.completed, lessons);
     clean.bookmarks = uniqueKnown(saved.bookmarks, bookmarks);
     clean.xpAwarded = uniqueKnown(saved.xpAwarded, lessons);
-
+    if (saved.reviews && typeof saved.reviews === 'object' && !Array.isArray(saved.reviews)) {
+      for (const [id, review] of Object.entries(saved.reviews)) {
+        if (!lessons.has(id) || !review || typeof review !== 'object' || Array.isArray(review)) continue;
+        if (typeof review.dueAt !== 'string' || !Number.isFinite(Date.parse(review.dueAt))) continue;
+        clean.reviews[id] = {
+          dueAt: new Date(review.dueAt).toISOString(),
+          interval: Number.isInteger(review.interval) ? Math.max(1, Math.min(365, review.interval)) : 1,
+          repetitions: Number.isInteger(review.repetitions) ? Math.max(0, Math.min(10000, review.repetitions)) : 0,
+          ease: Number.isFinite(review.ease) ? Math.max(1.3, Math.min(3.5, review.ease)) : 2.5,
+          updatedAt: typeof review.updatedAt === 'string' && Number.isFinite(Date.parse(review.updatedAt))
+            ? new Date(review.updatedAt).toISOString()
+            : new Date(0).toISOString()
+        };
+      }
+    }
     if (saved.notes && typeof saved.notes === 'object' && !Array.isArray(saved.notes)) {
       for (const [id, note] of Object.entries(saved.notes)) {
         if (lessons.has(id) && typeof note === 'string') clean.notes[id] = note.slice(0, 2000);
@@ -72,9 +86,12 @@
     clean.dailyRewardDate = saved.dailyRewardDate === '' || validDate(saved.dailyRewardDate) ? saved.dailyRewardDate : '';
          clean.lastActiveDate = saved.lastActiveDate === '' || validDate(saved.lastActiveDate) ? saved.lastActiveDate : '';
      clean.activeDates = Array.isArray(saved.activeDates)
-       ? [...new Set(saved.activeDates.filter(validDate))].sort().slice(-365)
+       ? [...new Set(saved.activeDates.filter(validDate))]
        : [];
-     if (clean.lastActiveDate && !clean.activeDates.includes(clean.lastActiveDate)) clean.activeDates.push(clean.lastActiveDate);
+     if (clean.lastActiveDate && !clean.activeDates.includes(clean.lastActiveDate)) {
+       clean.activeDates.push(clean.lastActiveDate);
+     }
+     clean.activeDates = clean.activeDates.sort().slice(-365);
      clean.questionDone = saved.questionDone === true;
     clean.onboardingDone = saved.onboardingDone === true;
     clean.analyticsConsent = saved.analyticsConsent === true;
@@ -84,6 +101,7 @@
       const data = Number(saved.game.data);
       clean.game.data = Number.isFinite(data) && data >= 0 ? Math.min(Math.floor(data), 1_000_000_000) : 0;
       clean.game.discovered = uniqueKnown(saved.game.discovered, knownDiscoveries);
+      clean.game.reviewIntel = uniqueKnown(saved.game.reviewIntel, new Set(['first-signal', 'relay-coordinate', 'archive-message']));
       const active = saved.game.activeExpedition;
       if (active && typeof active === 'object' && ['luna', 'debris', 'echo', 'beacon'].includes(active.id) && typeof active.startedAt === 'string' && Number.isFinite(Date.parse(active.startedAt)) && Date.parse(active.startedAt) <= Date.now() + 300000) {
         clean.game.activeExpedition = { id: active.id, startedAt: new Date(active.startedAt).toISOString() };
@@ -150,10 +168,16 @@
       });
     }
 
-    if (saved.analyticsAttemptCounts && typeof saved.analyticsAttemptCounts === 'object' && !Array.isArray(saved.analyticsAttemptCounts)) {
-      for (const [id, count] of Object.entries(saved.analyticsAttemptCounts)) {
-        if (lessons.has(id) && Number.isInteger(count) && count >= 0) {
-          clean.analyticsAttemptCounts[id] = Math.min(count, 50);
+    if (saved.analyticsAttemptCounts && typeof saved.analyticsAttemptCounts === 'object') {
+      if (Array.isArray(saved.analyticsAttemptCounts)) {
+        for (const id of saved.analyticsAttemptCounts) {
+          if (lessons.has(id)) clean.analyticsAttemptCounts[id] = 1;
+        }
+      } else {
+        for (const [id, count] of Object.entries(saved.analyticsAttemptCounts)) {
+          if (lessons.has(id) && Number.isInteger(count) && count >= 0) {
+            clean.analyticsAttemptCounts[id] = Math.min(count, 50);
+          }
         }
       }
     }
@@ -193,12 +217,19 @@
     return String(value).toLowerCase().replace(/\s+/g, '').replace(/[;"']/g, '');
   }
 
+  function escapeHtml(value = '') {
+    return String(value).replace(/[&<>"']/g, character => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[character]);
+  }
+
   root.LOOPWISE_CORE = {
     STATE_SCHEMA_VERSION,
     defaultState,
     sanitizeState,
     coursePercent,
     filterCourses,
-    normalizeSource
+    normalizeSource,
+    escapeHtml
   };
 })(window);

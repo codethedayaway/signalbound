@@ -1,6 +1,6 @@
 (() => {
   const $ = selector => document.querySelector(selector);
-  const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const escapeHtml = value => window.LOOPWISE_DOM?.escapeHtml(value) ?? String(value ?? '');
   const byId = id => document.getElementById(id);
   const templates = {
     'HTML page': { language: 'HTML', code: '<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width,initial-scale=1">\n  <title>My project</title>\n  <style>body{font:16px sans-serif;padding:2rem;max-width:680px;margin:auto}button{padding:.6rem 1rem}</style>\n</head>\n<body>\n  <h1>My project</h1>\n  <p>Change this page and make it yours.</p>\n</body>\n</html>\n' },
