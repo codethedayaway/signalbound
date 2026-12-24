@@ -2,6 +2,7 @@
   const root = document.documentElement;
   const signInUrl = `/signin.html?next=${encodeURIComponent('/game.html')}`;
   const $ = selector => document.querySelector(selector);
+  const gameplay = window.SIGNALBOUND_GAMEPLAY;
   const nodes = [
     { id: 'memory', title: 'Probe memory', module: 'Memory core', description: 'Store readings and remember what a probe finds.', lessons: ['py-vars', 'js-vars', 'gd-vars'], requires: [], x: 570, y: 20 },
     { id: 'repeat-scan', title: 'Repeat scan', module: 'Scan loop', description: 'Teach the probe to survey a field more than once.', lessons: ['py-loops', 'js-loops', 'gd-loops'], requires: ['memory'], x: 30, y: 230 },
@@ -229,6 +230,17 @@
   function routeUnlocked(route) {
     return Boolean(route && nodeStatus(nodes.find(node => node.id === route.requires)).status === 'complete' && (!route.requiresDiscovery || state.game.discovered.includes(route.requiresDiscovery)));
   }
+  function ensureDailyBounty() {
+    const game = state.game;
+    const day = gameplay.dayKey();
+    const candidates = routes.filter(routeUnlocked);
+    if (game.dailyBounty?.day === day && candidates.some(route => route.id === game.dailyBounty.routeId)) {
+      game.dailyBounty.claimed = (game.bountyClaims || []).includes(day);
+      return;
+    }
+    const bounty = gameplay.dailyBounty(candidates);
+    game.dailyBounty = bounty ? { ...bounty, day, claimed: (game.bountyClaims || []).includes(day) } : null;
+  }
   function activeUpgrade(id) {
     return Boolean(state.game.upgrades?.[id] && (state.game.activeLoadout || []).includes(id));
   }
@@ -252,7 +264,9 @@
     { title: 'Uncharted signal', text: 'A faint signal is repeating from a nearby fragment. How should Wayfarer respond?', choices: [{ label: 'Recover the data (+12)', bonus: 12, story: 'The probe recovered a clean packet from the repeating signal.', stance: 'preserve' }, { label: 'Trace its source (+5)', bonus: 5, story: 'The probe traced the signal to a dormant navigation marker.', stance: 'explore' }] },
     { title: 'Unstable mineral seam', text: 'A useful reading sits beside a volatile seam. Choose a cautious or ambitious scan.', choices: [{ label: 'Run a careful scan (+8)', bonus: 8, story: 'A careful scan secured a modest but reliable mineral sample.', stance: 'preserve' }, { label: 'Risk a deep scan (+18)', bonus: 18, story: 'A risky deep scan uncovered a rich mineral pocket.', stance: 'explore' }] },
     { title: 'Lost probe cache', text: 'Wayfarer found a cache of old probe telemetry. Decide what to preserve.', choices: [{ label: 'Copy the archive (+10)', bonus: 10, story: 'Archived telemetry added new coordinates to the network map.', stance: 'preserve' }, { label: 'Extract raw data (+16)', bonus: 16, story: 'Raw telemetry was converted into a larger research-data yield.', stance: 'explore' }] },
-    { title: 'The repeating code', type: 'puzzle', text: 'A relay fragment repeats a three-symbol sequence. Decode it to stabilize the signal before choosing what to do with the message.', puzzle: { prompt: 'Which symbol completes the pattern: △ · ○ · △ · ○ · ?', options: ['△', '○', '□'], answer: 0 }, choices: [{ label: 'Preserve the message (+15)', bonus: 15, story: 'The message was archived intact and its coordinates shared with every future explorer.', stance: 'preserve' }, { label: 'Use the coordinates (+20)', bonus: 20, story: 'The coordinates revealed a new route, though part of the original message was lost.', stance: 'explore' }] }
+    { title: 'The repeating code', type: 'puzzle', text: 'A relay fragment repeats a three-symbol sequence. Decode it to stabilize the signal before choosing what to do with the message.', puzzle: { prompt: 'Which symbol completes the pattern: △ · ○ · △ · ○ · ?', options: ['△', '○', '□'], answer: 0 }, choices: [{ label: 'Preserve the message (+15)', bonus: 15, story: 'The message was archived intact and its coordinates shared with every future explorer.', stance: 'preserve' }, { label: 'Use the coordinates (+20)', bonus: 20, story: 'The coordinates revealed a new route, though part of the original message was lost.', stance: 'explore' }] },
+    { title: 'The drifting beacon', type: 'puzzle', text: 'A beacon blinks in a repeated rhythm. Decode the next pulse to keep the channel stable.', puzzle: { prompt: 'Which pulse comes next: short · short · long · short · short · ?', options: ['short', 'long', 'silent'], answer: 1 }, choices: [{ label: 'Archive the rhythm (+14)', bonus: 14, story: 'The beacon rhythm was added to the shared signal archive.', stance: 'preserve' }, { label: 'Follow the pulse (+19)', bonus: 19, story: 'Following the pulse revealed a faint path toward the frontier.', stance: 'explore' }] },
+    { title: 'The mirrored coordinates', type: 'puzzle', text: 'A damaged relay sent a simple coordinate transform. Recover the missing value before the signal fades.', puzzle: { prompt: 'Each number doubles: 2 · 4 · 8 · ?', options: ['10', '12', '16'], answer: 2 }, choices: [{ label: 'Preserve the coordinates (+16)', bonus: 16, story: 'The original coordinate packet was preserved for later explorers.', stance: 'preserve' }, { label: 'Trace the destination (+21)', bonus: 21, story: 'The decoded coordinates pointed toward an uncharted system.', stance: 'explore' }] }
   ];
   const researchGoals = [
     { id: 'first-return', title: 'First return', description: 'Claim your first completed expedition.', target: 1, reward: 10, progress: game => game.expeditionsClaimed || 0 },
@@ -355,17 +369,29 @@
     render();
   }
   function expeditions() { return Array.isArray(state.game.activeExpeditions) ? state.game.activeExpeditions : []; }
-  function tripDuration(route) {
+  function tripDuration(route, modifier = gameplay.modifierFor(route.id)) {
     const specialization = state.game.specialization;
     const conditionPenalty = state.game.condition < 50 ? 1 + (50 - state.game.condition) / 100 : 1;
-    const multiplier = (activeUpgrade('thrusters') ? .8 : 1) * (activeUpgrade('reinforcedHull') ? .9 : 1) * (specialization === 'pathfinder' ? .8 : specialization === 'archivist' ? 1.15 : 1) * conditionPenalty;
-    return Math.max(1, Math.ceil(route.seconds * multiplier));
+    const multiplier = (activeUpgrade('thrusters') ? .8 : 1) * (activeUpgrade('reinforcedHull') ? .9 : 1) * (specialization === 'pathfinder' ? .8 : specialization === 'archivist' ? 1.15 : 1) * conditionPenalty * modifier.durationMultiplier;
+    return gameplay.durationSeconds(route.seconds * multiplier, modifier);
   }
-  function tripReward(route) {
+  function tripModifier(trip, route) {
+    return gameplay.getModifier(trip?.modifierId) || gameplay.modifierFor(route.id);
+  }
+  function tripDurationFor(route, trip) {
+    return Number.isFinite(trip?.durationSeconds) && trip.durationSeconds > 0
+      ? trip.durationSeconds
+      : tripDuration(route, tripModifier(trip, route));
+  }
+  function tripRisk(route, modifier = gameplay.modifierFor(route.id)) {
+    const reduction = (nodeStatus(nodes.find(node => node.id === 'shield-matrix')).status === 'complete' ? .06 : 0) + (nodeStatus(nodes.find(node => node.id === 'field-repair-kit')).status === 'complete' ? .08 : 0);
+    return gameplay.hullRisk(route.risk || 0, modifier, reduction);
+  }
+  function tripReward(route, modifier = gameplay.modifierFor(route.id)) {
     const specialization = state.game.specialization;
     const multiplier = (activeUpgrade('analyzer') ? 1.25 : 1) * (activeUpgrade('crystalLens') ? 1.1 : 1) * (specialization === 'archivist' ? 1.2 : specialization === 'pathfinder' ? .85 : specialization === 'signalist' ? .9 : 1);
     const comparativeBonus = nodeStatus(nodes.find(node => node.id === 'comparative-analysis')).status === 'complete' ? 1.1 : 1;
-    return Math.floor(route.reward * multiplier * comparativeBonus);
+    return gameplay.researchReward(route.reward * multiplier * comparativeBonus, modifier);
   }
   function renderTutorial() {
     const game = state.game;
@@ -396,6 +422,7 @@
   function render() {
     state.game ||= { data: 0, discovered: [], activeExpedition: null };
     const game = state.game;
+    game.bountyClaims = Array.isArray(game.bountyClaims) ? game.bountyClaims.filter(day => /^\d{4}-\d{2}-\d{2}$/.test(day)).slice(-30) : [];
     game.upgrades = game.upgrades && typeof game.upgrades === 'object' ? game.upgrades : {};
     if (!Array.isArray(game.activeExpeditions)) {
       game.activeExpeditions = game.activeExpedition ? [game.activeExpedition] : [];
@@ -407,6 +434,7 @@
     game.expeditionsClaimed = Number.isFinite(Number(game.expeditionsClaimed)) ? Math.max(0, Number(game.expeditionsClaimed)) : 0;
     game.supplies = Number.isFinite(Number(game.supplies)) ? Math.max(0, Math.min(50, Number(game.supplies))) : 8;
     game.condition = Number.isFinite(Number(game.condition)) ? Math.max(0, Math.min(100, Number(game.condition))) : 100;
+    ensureDailyBounty();
     game.expeditionReports = Array.isArray(game.expeditionReports) ? game.expeditionReports.slice(-30) : [];
     game.expeditionPlan = game.expeditionPlan && typeof game.expeditionPlan === 'object' ? game.expeditionPlan : {};
     game.expeditionPlan.response = ['ask', 'preserve', 'explore'].includes(game.expeditionPlan.response) ? game.expeditionPlan.response : 'ask';
@@ -452,8 +480,9 @@
     $('#signalbound-upgrades').querySelectorAll('[data-upgrade]').forEach(button => button.addEventListener('click', () => buyUpgrade(button.dataset.upgrade)));
          $('#signalbound-map').innerHTML = `<div class="signalbound-route" aria-hidden="true"></div>${routes.map(route => {
        const unlocked = routeUnlocked(route);
+       const discovered = game.discovered.includes(route.discovery);
        const gate = route.requiresDiscovery ? routes.find(item => item.discovery === route.requiresDiscovery)?.name : '';
-       return `<div class="signalbound-system ${unlocked ? '' : 'locked'}"><span class="signalbound-planet" aria-hidden="true">${unlocked ? '✦' : '·'}</span><strong>${esc(route.name)}</strong><small>${unlocked ? `${game.discovered.includes(route.discovery) ? 'Discovery logged' : 'Route online'} · ${esc(route.objective || route.description)}` : gate ? `Chart after ${esc(gate)}` : 'Signal not reached'}</small></div>`;
+       return `<div class="signalbound-system ${unlocked ? '' : 'locked'} ${discovered ? 'discovered' : ''}"><span class="signalbound-planet" aria-hidden="true">${discovered ? '✓' : unlocked ? '✦' : '·'}</span><strong>${esc(route.name)}</strong><small>${unlocked ? `${discovered ? 'Survey recorded · network map updated' : 'Route online'} · ${esc(route.objective || route.description)}` : gate ? `Chart after ${esc(gate)}` : 'Signal not reached'}</small></div>`;
 
     }).join('')}`;
     const treeWidth = Math.max(...nodes.map(node => node.x + (node.width || 220))) + 40;
@@ -506,16 +535,18 @@
       const tripCards = activeTrips.map((trip, index) => {
         const route = routes.find(item => item.id === trip.id);
         if (!route) return '';
-        const duration = tripDuration(route);
+        const modifier = tripModifier(trip, route);
+        const duration = tripDurationFor(route, trip);
         const elapsed = Math.max(0, (Date.now() - Date.parse(trip.startedAt)) / 1000);
         const remaining = Math.max(0, Math.ceil(duration - elapsed));
         const progress = Math.min(100, Math.floor(elapsed / duration * 100));
         const puzzleMarkup = trip.event?.type === 'puzzle' && !trip.event.puzzleSolved ? `<fieldset class="signalbound-puzzle"><legend>${esc(trip.event.puzzle.prompt)}</legend>${trip.event.puzzle.options.map((option, optionIndex) => `<label><input type="radio" name="signal-puzzle-${index}" value="${optionIndex}"> ${esc(option)}</label>`).join('')}<button class="button secondary-button" type="button" data-solve-puzzle="${index}">Decode signal</button><span data-puzzle-feedback="${index}" role="status"></span></fieldset>` : '';
         const eventChoices = trip.event?.type !== 'puzzle' || trip.event.puzzleSolved ? trip.event.choices.map((choice, choiceIndex) => `<button class="button secondary-button" type="button" data-event-claim="${index}" data-choice="${choiceIndex}" ${trip.plan?.response !== 'ask' && Number.isInteger(trip.event.autoChoice) ? 'disabled' : ''}>${esc(choice.label)}</button>`).join('') : '';
         const eventMarkup = !remaining && trip.event ? `<div class="signalbound-event"><strong>${esc(trip.event.title)}</strong><p>${esc(trip.event.text)}</p>${trip.plan?.response && trip.plan.response !== 'ask' && Number.isInteger(trip.event.autoChoice) ? `<small>Plan will ${trip.plan.response === 'preserve' ? 'preserve' : 'explore'} this finding automatically.</small>` : ''}${puzzleMarkup}${eventChoices}</div>` : '';
-                 return `<article class="signalbound-trip"><p><strong>${esc(route.title)}</strong> · ${esc(route.name)}</p><p>${remaining ? `Estimated return in <span data-countdown="${index}">${formatTime(remaining)}</span>` : trip.event ? trip.plan?.response !== 'ask' && Number.isInteger(trip.event.autoChoice) ? 'Trip complete · planned response is ready' : 'Trip complete · choose how to handle the finding' : 'Ready to claim · trip complete'}</p><div class="signalbound-progress" role="progressbar" aria-label="${esc(route.title)} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><span data-progress="${index}" style="width:${progress}%"></span></div>${eventMarkup}<button class="button" type="button" data-claim="${index}" ${remaining || trip.event ? 'disabled' : ''}>${remaining ? 'Expedition underway…' : `Claim ${tripReward(route)} data`}</button><button class="button secondary-button" type="button" data-requeue-active="${route.id}" ${game.expeditionQueue.length >= queueLimit || game.expeditionQueue.includes(route.id) ? 'disabled' : ''}>Queue again</button></article>`;
+                 const projectedReward = tripReward(route, modifier);
+                 return `<article class="signalbound-trip"><p><strong>${esc(route.title)}</strong> · ${esc(route.name)}</p><p>${remaining ? `Estimated return in <span data-countdown="${index}">${formatTime(remaining)}</span>` : trip.event ? trip.plan?.response !== 'ask' && Number.isInteger(trip.event.autoChoice) ? 'Trip complete · planned response is ready' : 'Trip complete · choose how to handle the finding' : 'Ready to claim · trip complete'}</p><small class="signalbound-route-preview">${esc(modifier.title)} · projected ${projectedReward} data${trip.bountyReward ? ` + ${trip.bountyReward} bounty` : ''} · ${Math.round(tripRisk(route, modifier) * 100)}% hull risk</small><div class="signalbound-progress" role="progressbar" aria-label="${esc(route.title)} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><span data-progress="${index}" style="width:${progress}%"></span></div>${eventMarkup}<button class="button" type="button" data-claim="${index}" ${remaining || trip.event ? 'disabled' : ''}>${remaining ? 'Expedition underway…' : `Claim ${projectedReward + (trip.bountyReward || 0)} data`}</button><button class="button secondary-button" type="button" data-requeue-active="${route.id}" ${game.expeditionQueue.length >= queueLimit || game.expeditionQueue.includes(route.id) ? 'disabled' : ''}>Queue again</button></article>`;
       }).join('');
-             const readyCount = activeTrips.filter(trip => { const route = routes.find(item => item.id === trip.id); return route && !(trip.event?.type === 'puzzle' && !trip.event.puzzleSolved) && (Date.now() - Date.parse(trip.startedAt)) / 1000 >= tripDuration(route); }).length;
+             const readyCount = activeTrips.filter(trip => { const route = routes.find(item => item.id === trip.id); return route && !(trip.event?.type === 'puzzle' && !trip.event.puzzleSolved) && (Date.now() - Date.parse(trip.startedAt)) / 1000 >= tripDurationFor(route, trip); }).length;
 
              const queuedRoutes = game.expeditionQueue.map(id => routes.find(route => route.id === id)).filter(Boolean);
              const repairCost = nodeStatus(nodes.find(node => node.id === 'field-repair-kit')).status === 'complete' ? 5 : 15;
@@ -527,14 +558,23 @@
       const available = routes.filter(routeUnlocked);
 
       const full = activeTrips.length >= slots;
-             content.innerHTML = `${summaryMarkup}${maintenanceMarkup}${planMarkup}${tripCards}${queueMarkup}${readyCount > 0 ? `<button class="button secondary-button" type="button" data-claim-all>Claim ready trips without event choices (${readyCount} ready)</button>` : ''}<div class="signalbound-route-choices"><h3>Choose an assignment</h3><p>${full ? `All ${slots} dispatch slot${slots === 1 ? '' : 's'} are occupied.` : `Choose a route · ${activeTrips.length}/${slots} slots in use`}</p>${available.map(route => {
+      const bounty = game.dailyBounty;
+      const bountyRoute = routes.find(route => route.id === bounty?.routeId);
+      const bountyActive = bounty && activeTrips.some(trip => trip.bountyDay === bounty.day);
+      const bountyMarkup = bountyRoute ? `<aside class="signalbound-bounty"><strong>Daily bounty · ${esc(bountyRoute.name)}</strong><p>Bring back a survey from this route for an extra ${bounty.reward} research data. ${bounty.claimed ? 'Bounty claimed for today.' : bountyActive ? 'Bounty expedition underway.' : 'Optional · choose this route to accept it.'}</p></aside>` : '';
+             content.innerHTML = `${summaryMarkup}${bountyMarkup}${maintenanceMarkup}${planMarkup}${tripCards}${queueMarkup}${readyCount > 0 ? `<button class="button secondary-button" type="button" data-claim-all>Claim ready trips without event choices (${readyCount} ready)</button>` : ''}<div class="signalbound-route-choices"><h3>Choose an assignment</h3><p>${full ? `All ${slots} dispatch slot${slots === 1 ? '' : 's'} are occupied.` : `Choose a route · ${activeTrips.length}/${slots} slots in use`}</p>${available.map(route => {
         const alreadyActive = activeTrips.some(trip => trip.id === route.id);
         const alreadyQueued = game.expeditionQueue.includes(route.id);
         const duration = tripDuration(route);
-        const reward = tripReward(route);
+        const modifier = gameplay.modifierFor(route.id);
+        const reward = tripReward(route, modifier);
         const tripLength = duration < 60 ? 'Short' : duration < 180 ? 'Medium' : 'Long';
-        const riskLabel = (route.risk || 0) < .07 ? 'Low risk' : (route.risk || 0) < .15 ? 'Moderate risk' : 'High risk';
-        return `<article class="signalbound-route-choice"><strong>${esc(route.title)}</strong><small>${tripLength} · ${formatTime(duration)} · ${reward} data · +${route.resource.amount} ${esc(route.resource.label)} · ${riskLabel}</small><p>${esc(route.objective || route.description)}</p>${nodeStatus(nodes.find(node => node.id === 'route-beacon')).status === 'complete' ? `<small class="signalbound-route-preview">Route preview: ${riskLabel}; ${esc(route.rareFind || 'standard survey returns')}.</small>` : ''}<button class="button" type="button" data-launch="${route.id}" ${full || alreadyActive || alreadyQueued || game.supplies < 1 || game.condition <= 0 ? 'disabled' : ''}>${alreadyActive ? 'Already underway' : alreadyQueued ? 'In queue' : game.supplies < 1 ? 'Need supplies' : game.condition <= 0 ? 'Repair probe first' : `Launch ${esc(route.name)} →`}</button><button class="button secondary-button" type="button" data-queue="${route.id}" ${alreadyActive || alreadyQueued || game.expeditionQueue.length >= queueLimit ? 'disabled' : ''}>${alreadyQueued ? 'Queued' : 'Add to queue'}</button></article>`;
+        const risk = tripRisk(route, modifier);
+        const riskLabel = risk < .07 ? 'Low risk' : risk < .15 ? 'Moderate risk' : 'High risk';
+        const eventChance = gameplay.eventChance((activeUpgrade('beaconScanner') ? .8 : .4) + (game.specialization === 'signalist' ? .3 : 0) + (activeUpgrade('signalAmplifier') ? .2 : 0), modifier);
+        const bountyBonus = bounty?.routeId === route.id && !bounty.claimed ? bounty.reward : 0;
+        const discovered = game.discovered.includes(route.discovery);
+        return `<article class="signalbound-route-choice ${discovered ? 'is-surveyed' : ''}"><strong>${esc(route.title)}${discovered ? ' · surveyed ✓' : ''}</strong><small>${tripLength} · ${formatTime(duration)} · ${reward} data · +${route.resource.amount} ${esc(route.resource.label)} · ${riskLabel}</small><p>${esc(route.objective || route.description)}</p><small class="signalbound-route-preview">${esc(modifier.title)}: ${esc(modifier.description)} Estimated event chance ${Math.round(eventChance * 100)}%${bountyBonus ? ` · daily bounty +${bountyBonus} data` : ''}.</small>${nodeStatus(nodes.find(node => node.id === 'route-beacon')).status === 'complete' ? `<small class="signalbound-route-preview">Route preview: ${riskLabel}; ${esc(route.rareFind || 'standard survey returns')}.</small>` : ''}<button class="button" type="button" data-launch="${route.id}" ${full || alreadyActive || alreadyQueued || game.supplies < 1 || game.condition <= 0 ? 'disabled' : ''}>${alreadyActive ? 'Already underway' : alreadyQueued ? 'In queue' : game.supplies < 1 ? 'Need supplies' : game.condition <= 0 ? 'Repair probe first' : `Launch ${esc(route.name)} →`}</button><button class="button secondary-button" type="button" data-queue="${route.id}" ${alreadyActive || alreadyQueued || game.expeditionQueue.length >= queueLimit ? 'disabled' : ''}>${alreadyQueued ? 'Queued' : 'Add to queue'}</button></article>`;
 
       }).join('')}</div>`;
       content.querySelectorAll('[data-launch]').forEach(button => button.addEventListener('click', () => launch(button.dataset.launch)));
@@ -663,8 +703,10 @@
 
   function startTrip(route) {
     if (!route || state.game.supplies < 1 || state.game.condition <= 0) return false;
+    ensureDailyBounty();
+    const modifier = gameplay.modifierFor(route.id);
     state.game.supplies -= 1;
-    const eventChance = Math.min(.95, (activeUpgrade('beaconScanner') ? .8 : .4) + (state.game.specialization === 'signalist' ? .3 : 0) + (activeUpgrade('signalAmplifier') ? .2 : 0));
+    const eventChance = gameplay.eventChance((activeUpgrade('beaconScanner') ? .8 : .4) + (state.game.specialization === 'signalist' ? .3 : 0) + (activeUpgrade('signalAmplifier') ? .2 : 0), modifier);
 
     const event = Math.random() < eventChance ? JSON.parse(JSON.stringify(expeditionEvents[Math.floor(Math.random() * expeditionEvents.length)])) : null;
     const schedulerOnline = nodeStatus(nodes.find(node => node.id === 'mission-scheduler')).status === 'complete';
@@ -674,7 +716,18 @@
       event.puzzleSolved = true;
       event.puzzle.solved = true;
     }
-    state.game.activeExpeditions.push({ id: route.id, startedAt: new Date().toISOString(), notified: false, event, plan });
+    const hasBounty = state.game.dailyBounty?.routeId === route.id && !state.game.dailyBounty.claimed && !(state.game.bountyClaims || []).includes(state.game.dailyBounty.day);
+    state.game.activeExpeditions.push({
+      id: route.id,
+      startedAt: new Date().toISOString(),
+      durationSeconds: tripDuration(route, modifier),
+      modifierId: modifier.id,
+      bountyDay: hasBounty ? state.game.dailyBounty.day : '',
+      bountyReward: hasBounty ? state.game.dailyBounty.reward : 0,
+      notified: false,
+      event,
+      plan
+    });
     state.game.expeditionsLaunched = (state.game.expeditionsLaunched || 0) + 1;
     return true;
   }
@@ -757,21 +810,23 @@
     const trips = expeditions();
     const active = trips[index];
     const route = active && routes.find(item => item.id === active.id);
-    if (!active || !route || (Date.now() - Date.parse(active.startedAt)) / 1000 < tripDuration(route)) return false;
+    if (!active || !route || (Date.now() - Date.parse(active.startedAt)) / 1000 < tripDurationFor(route, active)) return false;
     const plannedChoiceIndex = active.event?.autoChoice;
     const selectedChoiceIndex = active.plan?.response && active.plan.response !== 'ask' && Number.isInteger(plannedChoiceIndex) && plannedChoiceIndex >= 0 ? plannedChoiceIndex : choiceIndex;
     const eventChoice = active.event?.choices?.[selectedChoiceIndex];
     if (active.event && active.plan?.response !== 'ask' && eventChoice) choiceIndex = selectedChoiceIndex;
-    const baseReward = tripReward(route);
+    const modifier = tripModifier(active, route);
+    const baseReward = tripReward(route, modifier);
     if (active.event?.type === 'puzzle' && !active.event.puzzleSolved) return false;
     const archiveBonus = activeUpgrade('archiveCalibration') ? Math.floor(baseReward * .1) : 0;
     const eventBonus = eventChoice ? Math.floor(eventChoice.bonus * (activeUpgrade('signalAmplifier') ? 1.25 : 1)) : 0;
-    const reward = baseReward + archiveBonus + eventBonus;
+    const bountyReward = active.bountyDay && !(state.game.bountyClaims || []).includes(active.bountyDay) ? active.bountyReward : 0;
+    const reward = baseReward + archiveBonus + eventBonus + bountyReward;
     state.game.data = Math.min(1_000_000_000, (state.game.data || 0) + reward);
     const resource = route.resource;
     const rare = nodeStatus(nodes.find(node => node.id === 'route-beacon')).status === 'complete' && Math.random() < .2;
     state.game.resources[resource.id] = (state.game.resources[resource.id] || 0) + resource.amount + (rare ? 1 : 0);
-    const risk = Math.max(0, (route.risk || 0) - (nodeStatus(nodes.find(node => node.id === 'shield-matrix')).status === 'complete' ? .06 : 0) - (nodeStatus(nodes.find(node => node.id === 'field-repair-kit')).status === 'complete' ? .08 : 0));
+    const risk = tripRisk(route, modifier);
     const damage = Math.random() < risk ? Math.max(1, Math.round(5 + risk * 25)) : 0;
     state.game.condition = Math.max(0, state.game.condition - damage);
     state.game.supplies = Math.min(50, state.game.supplies + (nodeStatus(nodes.find(node => node.id === 'relay-depot')).status === 'complete' ? 2 : 1));
@@ -789,9 +844,14 @@
         state.game.storyChoices ||= [];
         state.game.storyChoices.push(`${active.event.title}: ${eventChoice.stance === 'preserve' ? 'preserved the message' : 'followed the signal'}`);
       }
+      if (bountyReward) {
+        state.game.bountyClaims ||= [];
+        state.game.bountyClaims.push(active.bountyDay);
+        state.game.bountyClaims = state.game.bountyClaims.slice(-30);
+      }
     }
     trips.splice(index, 1);
-         const report = { route: route.title, routeId: route.id, date: new Date().toLocaleString(), reward, resource: `${resource.amount + (rare ? 1 : 0)} ${resource.label}`, event: eventChoice ? eventChoice.story : active.event?.title || 'No event', damage, condition: state.game.condition, offline: Boolean(active.offline) };
+         const report = { route: route.title, routeId: route.id, date: new Date().toLocaleString(), reward, resource: `${resource.amount + (rare ? 1 : 0)} ${resource.label}`, event: eventChoice ? eventChoice.story : active.event?.title || 'No event', damage, condition: state.game.condition, bounty: bountyReward, modifier: modifier.title, offline: Boolean(active.offline) };
          
 
      state.game.expeditionReports.push(report);
@@ -804,14 +864,14 @@
        state.game.weeklyChallenge.stats.events += 1;
      }
      startQueuedExpeditions();
-    notice = `${firstVisit ? route.story : `Survey complete. ${reward} research data added to your archive.`} +${resource.amount + (rare ? 1 : 0)} ${resource.label} recovered.${damage ? ` Hull integrity -${damage}%.` : ''}${eventChoice ? ` Event choice: ${eventChoice.story}` : ''}`;
+    notice = `${firstVisit ? route.story : `Survey complete. ${reward} research data added to your archive.`} +${resource.amount + (rare ? 1 : 0)} ${resource.label} recovered.${bountyReward ? ` Daily bounty +${bountyReward} data.` : ''}${damage ? ` Hull integrity -${damage}%.` : ''}${eventChoice ? ` Event choice: ${eventChoice.story}` : ''}`;
     saveState();
     if (shouldRender) render();
     return true;
   }
   function claimAll() {
     const trips = expeditions();
-         const ready = trips.map((trip, index) => ({ trip, index, route: routes.find(item => item.id === trip.id) })).filter(item => item.route && !item.trip.event && (Date.now() - Date.parse(item.trip.startedAt)) / 1000 >= tripDuration(item.route)).map(item => item.index).reverse();
+         const ready = trips.map((trip, index) => ({ trip, index, route: routes.find(item => item.id === trip.id) })).filter(item => item.route && !item.trip.event && (Date.now() - Date.parse(item.trip.startedAt)) / 1000 >= tripDurationFor(item.route, item.trip)).map(item => item.index).reverse();
      if (!ready.length) { notice = 'There are no ready expeditions without events to claim. Resolve event choices individually.'; render(); return; }
      ready.forEach(index => claim(index, 0, false));
      notice = `${ready.length} completed expedition${ready.length === 1 ? '' : 's'} without events claimed. Resolve event choices individually.`;
@@ -827,7 +887,7 @@
     trips.forEach((trip, index) => {
       const route = routes.find(item => item.id === trip.id);
       if (!route) return;
-      const duration = tripDuration(route);
+      const duration = tripDurationFor(route, trip);
       const elapsed = Math.max(0, (Date.now() - Date.parse(trip.startedAt)) / 1000);
       const remaining = Math.max(0, Math.ceil(duration - elapsed));
       const countdown = document.querySelector(`[data-countdown="${index}"]`);
@@ -941,17 +1001,25 @@
     const priorSeenAt = Date.parse(state.game.lastSeenAt || '');
     const awaySeconds = Number.isFinite(priorSeenAt) ? Math.max(0, Math.floor((Date.now() - priorSeenAt) / 1000)) : 0;
          const offlineCap = 8 * 60 * 60;
-    const readyTrips = expeditions().filter(trip => { const route = routes.find(item => item.id === trip.id); return route && !(trip.event?.type === 'puzzle' && !trip.event.puzzleSolved) && (Date.now() - Date.parse(trip.startedAt)) / 1000 >= tripDuration(route); });
+    const readyTrips = expeditions().filter(trip => { const route = routes.find(item => item.id === trip.id); return route && !(trip.event?.type === 'puzzle' && !trip.event.puzzleSolved) && (Date.now() - Date.parse(trip.startedAt)) / 1000 >= tripDurationFor(route, trip); });
     if (awaySeconds >= 60) expeditions().forEach(trip => {
       const route = routes.find(item => item.id === trip.id);
       if (!route) return;
       const elapsed = (Date.now() - Date.parse(trip.startedAt)) / 1000;
-      if (awaySeconds > offlineCap && elapsed > tripDuration(route) + offlineCap) trip.startedAt = new Date(Date.now() - tripDuration(route) - offlineCap).toISOString();
+      const duration = tripDurationFor(route, trip);
+      if (awaySeconds > offlineCap && elapsed > duration + offlineCap) trip.startedAt = new Date(Date.now() - duration - offlineCap).toISOString();
       trip.offline = true;
     });
 
     if (awaySeconds >= 60 && readyTrips.length) {
-             const pendingData = readyTrips.reduce((total, trip) => { const route = routes.find(item => item.id === trip.id); return total + (route ? tripReward(route) + (activeUpgrade('archiveCalibration') ? Math.floor(tripReward(route) * .1) : 0) : 0); }, 0);
+             const pendingData = readyTrips.reduce((total, trip) => {
+               const route = routes.find(item => item.id === trip.id);
+               if (!route) return total;
+               const base = tripReward(route, tripModifier(trip, route));
+               const archive = activeUpgrade('archiveCalibration') ? Math.floor(base * .1) : 0;
+               const bounty = trip.bountyDay && !(state.game.bountyClaims || []).includes(trip.bountyDay) ? trip.bountyReward || 0 : 0;
+               return total + base + archive + bounty;
+             }, 0);
 
       state.game.returnSummary = { awaySeconds, readyCount: readyTrips.length, pendingData };
     }
