@@ -262,21 +262,21 @@
     $('#signout-button').addEventListener('click', async () => { if (client) await client.auth.signOut(); });
   }
   async function onSession(nextSession) {
-    session = nextSession; const signedIn = !!session; $('#account-status').textContent = signedIn ? session.user.email : 'Not signed in'; $('#signout-button').hidden = !signedIn; $('#auth-panel').hidden = signedIn || !!shareToken; $('#project-app').hidden = !signedIn && !shareToken;
+    session = nextSession; const signedIn = !!session; $('#account-status').textContent = signedIn ? session.user.email : 'Not signed in'; $('#signout-button').hidden = !signedIn; $('#auth-panel').hidden = signedIn; $('#project-app').hidden = !signedIn;
+    $('#project-signin-link').href = `/signin.html?next=${encodeURIComponent(`${location.pathname}${location.search}`)}`;
     if (!client) return;
-    if (shareToken) { if (signedIn || client) await loadSharedProject(); return; }
-    if (!signedIn) { status('Sign in to sync and edit projects.'); return; }
+    if (!signedIn) { status(shareToken ? 'Sign in to view this shared project.' : 'Create an account or sign in to open your projects.'); return; }
+    if (shareToken) { await loadSharedProject(); return; }
     try { await refreshProjects(); status('Your projects are ready. Edits autosave, and conflicts are never silently overwritten.'); clearInterval(pollTimer); pollTimer = setInterval(() => { if (!document.hidden) refreshProjects().catch(error => status(error.message || 'Could not refresh collaborative changes.', true)); }, 8000); } catch (error) { status(error.message || 'Could not load projects. Check Supabase setup and migration 0005.', true); }
   }
   async function start() {
     initialize(); authControls();
-    if (!window.LOOPWISE_CONFIG?.supabaseUrl || !window.LOOPWISE_CONFIG?.supabaseAnonKey) { $('#account-status').textContent = 'Supabase setup required'; $('#auth-panel').hidden = !!shareToken; status('Project syncing needs Supabase configuration.', true); return; }
+    if (!window.LOOPWISE_CONFIG?.supabaseUrl || !window.LOOPWISE_CONFIG?.supabaseAnonKey) { $('#account-status').textContent = 'Supabase setup required'; $('#auth-panel').hidden = false; $('#project-app').hidden = true; status('Project access needs account services to be configured.', true); return; }
     window.addEventListener('loopwise:supabase-client', async event => {
-      if (typeof event.detail !== 'function') { status('Supabase client could not load.', true); return; }
+      if (typeof event.detail !== 'function') { $('#auth-panel').hidden = false; $('#project-app').hidden = true; status('Account services could not load. Please try again later.', true); return; }
       try { client = event.detail(window.LOOPWISE_CONFIG.supabaseUrl, window.LOOPWISE_CONFIG.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }); const { data, error } = await client.auth.getSession(); if (error) throw error; await onSession(data.session); client.auth.onAuthStateChange((_event, newSession) => { setTimeout(() => onSession(newSession), 0); }); }
-      catch (error) { status(error.message || 'Could not initialize account services.', true); }
+      catch (error) { $('#auth-panel').hidden = false; $('#project-app').hidden = true; status(error.message || 'Could not initialize account services.', true); }
     }, { once: true });
-    if (shareToken) { $('#auth-panel').hidden = true; $('#project-app').hidden = false; }
   }
   start();
 })();

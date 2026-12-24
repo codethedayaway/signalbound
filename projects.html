@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#f7f8fc">
   <meta name="description" content="Build, save, and share your coding projects.">
-  <title>Projects — Loopwise</title>
+  <title>Projects — Signalbound</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -16,7 +16,7 @@
 </head>
 <body>
   <header class="topbar project-topbar">
-    <a class="brand" href="/" aria-label="Loopwise home"><span class="brand-mark">{ }</span><span>loopwise</span></a>
+    <a class="brand" href="/" aria-label="Signalbound home"><span class="brand-mark">✦</span><span>signalbound</span></a>
     <nav class="main-nav" aria-label="Main navigation"><a class="nav-link" href="/">Learn</a><a class="nav-link active" href="/projects.html" aria-current="page">Projects</a></nav>
     <div class="header-actions"><span id="account-status" class="project-muted">Checking account…</span><button id="signout-button" class="button secondary-button" type="button" hidden>Sign out</button><a class="text-link project-home-link" href="/">Back to learning →</a></div>
   </header>
@@ -26,8 +26,8 @@
       <div class="project-hero-stat"><strong id="project-count">0</strong><span>projects in your workspace</span></div>
     </section>
     <section id="auth-panel" class="panel project-auth" hidden>
-      <div><p class="eyebrow">SYNC YOUR WORK</p><h2>Sign in to open your projects</h2><p class="project-muted">Projects sync to your account so you can work across devices and collaborate.</p></div>
-      <div><a class="button button-primary" href="/signin.html?next=%2Fprojects.html">Sign in or create an account →</a></div>
+      <div><p class="eyebrow">YOUR ACCOUNT, YOUR WORKSPACE</p><h2>Sign in to open your projects</h2><p class="project-muted">Create an account or sign in to work on projects and collaborate.</p></div>
+      <div><a id="project-signin-link" class="button button-primary" href="/signin.html?next=%2Fprojects.html">Sign in or create an account →</a></div>
     </section>
     <p id="projects-status" class="project-status" role="status" aria-live="polite">Loading your workspace…</p>
     <section id="project-app" hidden>

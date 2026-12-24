@@ -1,6 +1,6 @@
-# Loopwise
+# Signalbound
 
-A no-build static learning app: vanilla HTML, Tailwind CDN, browser ES modules, and a small shared token stylesheet. This fits the blank static project without adding a build system. Supabase is optional for the local learner experience; its SQL migration and Edge Function sources provide the trusted backend boundary. There is no code execution service configured. Learner code is never executed on this app server.
+A no-build static learning app: vanilla HTML, Tailwind CDN, browser ES modules, and a small shared token stylesheet. The landing page and sign-in/sign-up flow are public; learners must create an account or sign in before opening lessons, expeditions, projects, or source export. Supabase provides account services and the trusted backend boundary. There is no code execution service configured. Learner code is never executed on this app server.
 
 ## Run locally
 
@@ -27,7 +27,7 @@ No package install or build step is needed. These commands are documentation, no
 4. Deploy Edge Functions below. Functions authenticate the bearer token, and protected operations query the `profiles` role server-side. The migration trigger always creates role `learner`. To initialize an admin, verify the account UUID from the trusted Supabase dashboard, then manually run the commented `UPDATE public.profiles ...` as project owner. Never expose a role editor to public sign-up.
 5. Test with separate learner/admin accounts. Confirm a learner cannot read another user's progress, access drafts, or call admin functions. Confirm anonymous and non-admin requests are denied.
 
-Browser auth currently supports email/password signup, signin, signout, reset email, user-scoped progress sync, and authenticated account deletion through the `loopwise` Edge Function. Dashboard export downloads local progress, private notes, and tutor history as JSON. Browser-level account-deletion verification still requires a configured Supabase test project. Local guest state is browser-specific. Account deletion/export, avatar uploads, and user preferences are not implemented. Sign-up metadata is untrusted display text; the database trigger fixes the role to learner.
+Browser auth supports email/password signup, signin, signout, reset email, user-scoped progress sync, and authenticated account deletion through the `loopwise` Edge Function. Dashboard export downloads progress, private notes, and tutor history as JSON. Account deletion requires a configured Supabase test project to verify end to end. Account deletion/export, avatar uploads, and user preferences are not implemented. Sign-up metadata is untrusted display text; the database trigger fixes the role to learner.
 
 ## Edge Functions and secrets
 
@@ -70,7 +70,7 @@ The workflow upserts the manifest files and removes stale rows from `project_sou
 
 Groq is optional. No identifying profile fields are added to tutor prompts. The tutor function sends the lesson context, learner question, optional explicitly submitted code, and short conversation turns. Treat input as untrusted; the prompt states that code was not executed. The lesson view includes an authenticated tutor panel when Supabase and the deployed function are configured. Generated content is draft-only. Automatic publication is not implemented; admin review UI is not yet present. Do not enable publishing for production until review, audit, and rollback flows have been tested.
 
-Guest progress, drafts, notes, bookmarks, and preferences are held in localStorage. Signed-in course progress is synced to the user's own Supabase row. Provide a reviewed privacy policy, retention schedule, support channel, and deletion/export workflow before launch. Privacy and terms pages in this project are clearly labeled starter templates.
+Legacy guest progress, drafts, notes, bookmarks, and preferences may remain in localStorage and are merged into an account on sign-in; new learning and project use requires an authenticated account. Signed-in course progress is synced to the user's own Supabase row. Provide a reviewed privacy policy, retention schedule, support channel, and deletion/export workflow before launch. Privacy and terms pages in this project are clearly labeled starter templates.
 
 ## Local lesson editor / code execution
 
@@ -78,4 +78,4 @@ Python and JavaScript lesson drafts are saved in the learner’s local progress 
 
 ## Tests and limitations
 
-`tests/content.test.mjs` checks course/topic coverage and required lesson fields; `tests/core.test.mjs` covers state sanitization; and `tests/accessibility.test.mjs` provides static accessibility-feature regression checks. These use Node's built-in test runner but do not replace browser, screen-reader, keyboard-only, contrast-measurement, or Supabase integration testing. It is not executed in this workspace. No browser startup, Supabase migration, Edge Function deployment, Groq call, compiler integration, or authorization test was run. Refer to `FEATURE_STATUS.md` for all 300 individual requirements and exact partial/blocked/not-started notes. Highest-priority follow-up: run tests and browser QA, deploy Supabase in a test project, add integration tests for RLS/admin/rollback, complete an accessible tutor UI, and implement a proper editor only after verifying an execution provider.
+`npm run verify` runs JavaScript syntax checks and the Node test suite. These checks do not replace browser, screen-reader, keyboard-only, contrast-measurement, or Supabase integration testing. Browser-level account, RLS, admin, and account-deletion verification requires a configured Supabase test project. Refer to `FEATURES_STATUS.md` for implementation status and outstanding deployment work.

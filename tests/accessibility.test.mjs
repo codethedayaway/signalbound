@@ -36,3 +36,28 @@ test('Signalbound exposes an optional recall review and non-blocking reward', ()
   assert.match(app, /no progress lost/);
   assert.match(app, /reviewIntelFragments/);
 });
+
+test('learning features stay gated until account access is established', () => {
+  assert.match(html, /id="account-gate"/);
+  assert.match(html, /data-auth-required/);
+  assert.match(app, /function updateAuthAccess\(\)/);
+  assert.match(app, /section\.classList\.toggle\('hidden', !signedIn\)/);
+  const projectPage = readFileSync(new URL('../projects-page.js', import.meta.url), 'utf8');
+  assert.match(projectPage, /if \(!signedIn\).*Sign in to view this shared project/s);
+  assert.doesNotMatch(projectPage, /project-app'\)\.hidden = !signedIn && !shareToken/);
+  const sourceGuard = readFileSync(new URL('../auth-required.js', import.meta.url), 'utf8');
+  assert.match(sourceGuard, /auth\.getSession\(\)/);
+  assert.match(sourceGuard, /if \(error \|\| !data\.session\)/);
+  const sourcePage = readFileSync(new URL('../source-export.html', import.meta.url), 'utf8');
+  assert.match(sourcePage, /auth-required\.js/);
+});
+
+test('catalog choices and route identity match the available learner experience', () => {
+  assert.match(html, /data-filter="Python"/);
+  assert.doesNotMatch(html, /data-filter="(?:JavaScript|GDScript)"/);
+  assert.match(html, /Create your free account/);
+  assert.doesNotMatch(html, /href="\/source-export\.html"/);
+  const projects = readFileSync(new URL('../projects.html', import.meta.url), 'utf8');
+  assert.match(projects, /Projects — Signalbound/);
+  assert.match(projects, /aria-label="Signalbound home"/);
+});

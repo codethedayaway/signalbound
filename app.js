@@ -190,6 +190,7 @@ function stateStorageKey(userId = session?.user?.id) {
 
   const nextUserId = nextSession?.user?.id || null;
      session = nextSession;
+   updateAuthAccess();
    window.dispatchEvent(new CustomEvent('loopwise:projects-auth', { detail: { client: supabase, session } }));
    if (previousUserId === nextUserId) return;
    reviewsNeedSync = false;
@@ -220,6 +221,21 @@ function stateStorageKey(userId = session?.user?.id) {
   }
   Object.keys(state).forEach(key => delete state[key]);
   Object.assign(state, nextState);
+  if (session && !state.onboardingDone) {
+    setTimeout(() => {
+   if (session && !state.onboardingDone) showDialog(document.querySelector('#onboarding-dialog'));
+    }, 250);
+  }
+}
+
+function updateAuthAccess() {
+  const signedIn = Boolean(session);
+  document.querySelectorAll('[data-auth-required]').forEach(section => section.classList.toggle('hidden', !signedIn));
+  document.querySelector('#account-gate')?.classList.toggle('hidden', signedIn);
+  if (signedIn) {
+    const status = document.querySelector('#account-gate-status');
+    if (status) status.textContent = '';
+  }
 }
 
 function setSyncStatus(text, isError = false) {
@@ -1392,12 +1408,13 @@ function setAuthMode(mode) {
 async function initAuth() {
      if (!config.supabaseUrl || !config.supabaseAnonKey) {
      document.querySelector('#account-button').title = 'Account sync needs Supabase setup';
+     document.querySelector('#account-gate-status').textContent = 'Account services are not configured yet. Please try again later.';
      window.dispatchEvent(new CustomEvent('loopwise:projects-auth', { detail: { client: null, session: null } }));
      return
    }
   try {
     const createClient = await SUPABASE_CLIENT_PROMISE;
-    if (typeof createClient !== 'function') throw new Error('Supabase client could not load. Guest learning is still available.');
+    if (typeof createClient !== 'function') throw new Error('Account services could not load.');
     supabase = createClient(config.supabaseUrl, config.supabaseAnonKey, {
       auth: {
         persistSession: true,
@@ -1430,7 +1447,8 @@ async function initAuth() {
     });
   } catch (e) {
     console.error('Supabase initialization unavailable', e);
-    document.querySelector('#account-button').title = 'Account service could not initialize'
+    document.querySelector('#account-button').title = 'Account service could not initialize';
+    document.querySelector('#account-gate-status').textContent = 'Account services could not connect. Check your connection and try again.';
   }
 }
 document.querySelectorAll('.filter-chip').forEach(b => b.onclick = () => {
@@ -1529,7 +1547,7 @@ document.querySelector('#auth-form').addEventListener('submit', async e => {
   e.preventDefault();
   const msg = document.querySelector('#auth-message');
   if (!supabase) {
-    msg.textContent = 'Account sync is unavailable until Supabase is configured. Your guest progress is saved in this browser.';
+    msg.textContent = 'Account services are unavailable until Supabase is configured. Learning requires an account.';
     return
   }
   const email = document.querySelector('#auth-email').value.trim();
@@ -1658,7 +1676,6 @@ function bootLearnerInterface() {
   chooseQuestion();
   renderAuth();
   initAuth();
-     if (!state.onboardingDone && !document.querySelector('.home-dashboard')?.hidden) setTimeout(() => showDialog(document.querySelector('#onboarding-dialog')), 250);
   document.querySelector('#onboarding-start').onclick = () => {
     const language = document.querySelector('#onboarding-language').value;
     state.profile = {...state.profile, preferredLanguage:language, firstGoal:document.querySelector('#onboarding-goal').value};
@@ -1703,7 +1720,7 @@ function bootLearnerInterface() {
         switchStateForSession(null);
         renderAuth();
         renderDashboard();
-        status.textContent = 'Account and server data deleted. Browser guest progress was left unchanged.';
+        status.textContent = 'Account and server data deleted. Previously saved browser-only progress was left unchanged.';
       } catch (error) {
         status.textContent = error.message || 'Account deletion failed. Contact support before retrying.';
         button.disabled = false;

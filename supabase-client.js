@@ -9,7 +9,7 @@
       detail: createClient
     }));
   } catch (error) {
-    console.warn('Supabase client could not load; guest learning remains available.', error);
+    console.warn('Supabase client could not load; account services are unavailable.', error);
     window.dispatchEvent(new CustomEvent('loopwise:supabase-client', {
       detail: null
     }));

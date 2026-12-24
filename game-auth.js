@@ -567,40 +567,6 @@
          $('#signalbound-discovery-log').innerHTML = game.discoveryLog.length ? [...game.discoveryLog].reverse().map(entry => `<article class="signalbound-log-entry"><strong>${esc(entry.title)}</strong><small>${esc(entry.date || 'Discovery')}</small><p>${esc(entry.story)}</p></article>`).join('') : '<p class="signalbound-empty-log">No discoveries yet. Launch an expedition to collect your first transmission.</p>';
      renderStory();
      $('#signalbound-feedback').textContent = notice;
-
-    return;
-    if (!routes.some(route => status[route.requires].status === 'complete')) {
-      content.innerHTML = '<p>Complete a <strong>Variables and types</strong> lesson in the learning hub to install probe memory and open your first route.</p><p class="signalbound-story">A weak signal is waiting nearby: “Relay… offline… signal repeating.”</p>';
-    } else {
-      const tripCards = activeTrips.map((trip, index) => {
-        const route = routes.find(item => item.id === trip.id);
-        if (!route) return '';
-        const duration = tripDuration(route);
-        const elapsed = Math.max(0, (Date.now() - Date.parse(trip.startedAt)) / 1000);
-        const remaining = Math.max(0, Math.ceil(duration - elapsed));
-        const progress = Math.min(100, Math.floor(elapsed / duration * 100));
-        return `<article class="signalbound-trip"><p><strong>${esc(route.title)}</strong> · ${esc(route.name)}</p><p>${remaining ? `Estimated return in <span data-countdown="${index}">${formatTime(remaining)}</span>` : 'Ready to claim · trip complete'}</p><div class="signalbound-progress" role="progressbar" aria-label="${esc(route.title)} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><span data-progress="${index}" style="width:${progress}%"></span></div><button class="button" type="button" data-claim="${index}" ${remaining ? 'disabled' : ''}>${remaining ? 'Expedition underway…' : `Claim ${tripReward(route)} data`}</button></article>`;
-      }).join('');
-      const available = routes.filter(route => status[route.requires].status === 'complete');
-      const full = activeTrips.length >= slots;
-      content.innerHTML = `${tripCards}<div class="signalbound-route-choices"><h3>Choose an assignment</h3><p>${full ? 'All dispatch slots are occupied.' : `Choose a route · ${activeTrips.length}/${slots} slots in use`}</p>${available.map(route => {
-        const alreadyActive = activeTrips.some(trip => trip.id === route.id);
-        const duration = tripDuration(route);
-        const reward = tripReward(route);
-        const tripLength = duration < 60 ? 'Short' : duration < 180 ? 'Medium' : 'Long';
-        return `<article class="signalbound-route-choice"><strong>${esc(route.title)}</strong><small>${tripLength} · ${formatTime(duration)} · ${reward} data</small><p>${esc(route.description)}</p><button class="button" type="button" data-launch="${route.id}" ${full || alreadyActive ? 'disabled' : ''}>${alreadyActive ? 'Already underway' : `Launch ${esc(route.name)} →`}</button></article>`;
-      }).join('')}</div>`;
-      content.querySelectorAll('[data-launch]').forEach(button => button.addEventListener('click', () => launch(button.dataset.launch)));
-      content.querySelectorAll('[data-claim]').forEach(button => button.addEventListener('click', () => claim(Number(button.dataset.claim))));
-    }
-    const reminder = $('#signalbound-reminder');
-    reminder.setAttribute('aria-pressed', String(Boolean(game.returnReminder)));
-    reminder.textContent = game.returnReminder ? 'Turn off return reminder' : 'Enable return reminder';
-    $('#signalbound-reminder-status').textContent = game.returnReminder ? `Reminders are on${'Notification' in window && Notification.permission === 'granted' ? ' for this browser' : ' while this page is open'}.` : 'Reminders are off. You can always check progress here.';
-         $('#signalbound-discovery-log').innerHTML = game.discoveryLog.length ? [...game.discoveryLog].reverse().map(entry => `<article class="signalbound-log-entry"><strong>${esc(entry.title)}</strong><small>${esc(entry.date || 'Discovery')}</small><p>${esc(entry.story)}</p></article>`).join('') : '<p class="signalbound-empty-log">No discoveries yet. Launch an expedition to collect your first transmission.</p>';
-     renderStory();
-     $('#signalbound-feedback').textContent = notice;
-
   }
   const relayHints = [
     'Start by creating one report object with the three required properties. Count the readings, then count only the ones whose anomaly flag is true.',

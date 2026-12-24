@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0b1020">
   <title>Project source export</title>
+  <script>document.documentElement.classList.add('auth-pending');</script>
   <style>
     :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #0b1020; color: #edf1ff; }
+    html.auth-pending body { visibility: hidden; }
     * { box-sizing: border-box; }
     body { margin: 0; padding: 2rem 1rem; }
     main { max-width: 900px; margin: 0 auto; }
@@ -38,6 +40,9 @@
       <p class="small">Only files served by this site can be collected here. Private deployment files, secrets, and files blocked by the host cannot be retrieved by a browser page.</p>
     </section>
   </main>
+  <script src="/config.js"></script>
+  <script type="module" src="/supabase-client.js"></script>
+  <script src="/auth-required.js"></script>
   <script src="/source-export.js"></script>
 </body>
 </html>

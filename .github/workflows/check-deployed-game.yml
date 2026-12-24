@@ -1,0 +1,18 @@
+name: Check deployed game URL
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    name: Request deployed game headers
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Fetch response headers
+        run: |
+          curl --silent --show-error --fail --head --location --max-time 30 \
+            --write-out '\nFinal HTTP status: %{http_code}\nFinal URL: %{url_effective}\n' \
+            https://signalbound.pages.dev/game

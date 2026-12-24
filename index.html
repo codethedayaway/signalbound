@@ -21,7 +21,6 @@
       <nav class="main-nav" id="main-navigation" aria-label="Main navigation">
         <a class="nav-link" href="/game.html">Explore</a>
         <a class="nav-link" href="/projects.html">Projects</a>
-        <a class="nav-link" href="/source-export.html">Source</a>
       </nav>
       <div class="header-actions">
         <button class="button button-primary header-signin" id="header-signin" type="button">Sign in</button>
@@ -39,8 +38,8 @@
           <p class="landing-kicker">WAYFARER PROBE · DEEP SPACE RELAY</p>
           <h1 id="landing-title">Somewhere out there,<br>something is <em>calling.</em></h1>
           <p class="landing-hero-description">A quiet signal drifts in from an unmapped system. Take the helm of a lone probe, explore the unknown, and learn the skills that will carry you to the next star.</p>
-          <div class="landing-actions"><a class="landing-cta" href="/game.html">Start exploring <span class="landing-cta-arrow" aria-hidden="true">→</span></a><a class="text-link" href="#learn">Explore learning paths ↓</a></div>
-          <p class="landing-account-note">Sign in when you’re ready to launch.</p>
+          <div class="landing-actions"><a class="landing-cta" href="/signin.html?mode=signup&amp;next=%2F">Create your free account <span class="landing-cta-arrow" aria-hidden="true">→</span></a><a class="text-link" href="/signin.html?next=%2F">Already a member? Sign in</a></div>
+          <p class="landing-account-note">Create an account to start learning and save your progress.</p>
         </div>
         <div class="landing-scene" aria-hidden="true">
           <div class="landing-planet"></div>
@@ -63,7 +62,18 @@
         <span class="landing-scroll-cue" aria-hidden="true">Scroll to explore</span>
       </section>
 
-      <section class="dashboard-section" aria-labelledby="dashboard-title">
+      <section class="account-gate panel" id="account-gate" aria-labelledby="account-gate-title">
+        <p class="eyebrow">YOUR NEXT STEP</p>
+        <h2 id="account-gate-title">Create an account to enter the learning hub</h2>
+        <p>Lessons, expeditions, and projects are available to signed-in learners. Your account keeps your progress in sync.</p>
+        <div class="landing-actions">
+          <a class="button button-primary" href="/signin.html?mode=signup&amp;next=%2F">Create account</a>
+          <a class="button secondary-button" href="/signin.html?next=%2F">Sign in</a>
+        </div>
+        <p id="account-gate-status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="dashboard-section hidden" data-auth-required aria-labelledby="dashboard-title">
         <div class="section-heading"><p class="eyebrow">YOUR FLIGHT LOG</p><h2 id="dashboard-title">Learning dashboard</h2></div>
         <p id="sync-status" role="status">Progress is saved in this browser.</p>
         <div class="dashboard-stats"><article><strong id="stat-lessons">0</strong><span>lessons completed</span></article><article><strong id="stat-xp">0 XP</strong><span>learning points</span></article><article><strong id="stat-streak">Start today</strong><span>learning streak</span></article></div>
@@ -71,7 +81,7 @@
         <div class="dashboard-grid"><section><h3>Pick up where you left off</h3><div id="continue-content"></div></section><section><h3>Recommended next</h3><div id="learning-recommendation"></div><div id="review-queue"></div></section><section><h3>Progress insights</h3><div id="progress-insights"></div><div id="achievement-list"></div></section></div>
       </section>
 
-      <section class="signalbound signalbound-section" aria-labelledby="signalbound-title">
+      <section class="signalbound signalbound-section hidden" data-auth-required aria-labelledby="signalbound-title">
         <p class="eyebrow">PROBE SYSTEMS</p><h2 id="signalbound-title">Signalbound expeditions</h2>
         <p id="signalbound-probe-status">Awaiting its first upgrade.</p><p id="signalbound-data">0 data</p><div id="signalbound-modules" class="signalbound-module-list"></div>
         <div id="signalbound-map" class="signalbound-map" aria-label="Expedition routes"></div>
@@ -79,19 +89,19 @@
         <section id="signalbound-expedition-content" class="signalbound-panel signalbound-expedition"></section><p id="signalbound-feedback" class="signalbound-feedback" role="status"></p>
       </section>
 
-      <section id="learn" class="learning-section" aria-labelledby="learn-title">
+      <section id="learn" class="learning-section hidden" data-auth-required aria-labelledby="learn-title">
         <div class="section-heading"><p class="eyebrow">LEARN BY EXPLORING</p><h2 id="learn-title">Choose a learning path</h2><p>Short, practical lessons help you upgrade the probe and follow the signal.</p></div>
         <label for="course-search">Search lessons <input id="course-search" type="search" placeholder="Search languages, lessons, or topics"></label>
         <label for="course-sort">Sort paths <select id="course-sort"><option value="recommended">Recommended</option><option value="name">Name</option><option value="progress">Progress</option></select></label>
-        <div class="filter-chips" aria-label="Filter by language"><button class="filter-chip selected" type="button" data-filter="all">All paths</button><button class="filter-chip" type="button" data-filter="Python">Python</button><button class="filter-chip" type="button" data-filter="JavaScript">JavaScript</button><button class="filter-chip" type="button" data-filter="GDScript">GDScript</button></div>
+        <div class="filter-chips" aria-label="Filter by language"><button class="filter-chip selected" type="button" data-filter="all">All paths</button><button class="filter-chip" type="button" data-filter="Python">Python</button></div>
         <label for="topic-filter">Filter by topic <select id="topic-filter"><option value="all">All topics</option></select></label>
         <div id="course-grid" class="course-grid"></div>
       </section>
 
-      <section class="daily-checkin" aria-labelledby="daily-title"><p class="eyebrow">DAILY CHECK-IN</p><h2 id="daily-title">One quick question</h2><p id="daily-question"></p><div id="daily-options"></div><p id="daily-feedback" role="status" aria-live="polite"></p><button type="button" id="new-question" class="button secondary-button">Try another question</button><button type="button" id="continue-button" class="button button-primary">Continue learning →</button></section>
+      <section class="daily-checkin hidden" data-auth-required aria-labelledby="daily-title"><p class="eyebrow">DAILY CHECK-IN</p><h2 id="daily-title">One quick question</h2><p id="daily-question"></p><div id="daily-options"></div><p id="daily-feedback" role="status" aria-live="polite"></p><button type="button" id="new-question" class="button secondary-button">Try another question</button><button type="button" id="continue-button" class="button button-primary">Continue learning →</button></section>
 
-      <section class="reference-section" aria-labelledby="reference-title"><p class="eyebrow">QUICK REFERENCE</p><h2 id="reference-title">Code reference</h2><div id="reference-grid" class="reference-grid"></div><label for="glossary-search">Search concepts <input id="glossary-search" type="search" placeholder="Search the glossary"></label><div id="glossary-results"></div></section>
-      <section class="account-help"><p id="home-sync-copy">Your progress is saved in this browser. Sign in to sync across devices.</p><button type="button" id="home-sync-action" class="text-link">Sync progress →</button><label for="text-size">Text size <select id="text-size" aria-label="Text size"><option value="normal">Normal</option><option value="large">Large</option></select></label><button type="button" id="high-contrast" aria-pressed="false">High contrast: off</button><button type="button" id="export-progress">Export my learning data</button><p id="export-status" role="status"></p></section>
+      <section class="reference-section hidden" data-auth-required aria-labelledby="reference-title"><p class="eyebrow">QUICK REFERENCE</p><h2 id="reference-title">Code reference</h2><details><summary>Browse code examples and concepts</summary><div id="reference-grid" class="reference-grid"></div><label for="glossary-search">Search concepts <input id="glossary-search" type="search" placeholder="Search the glossary"></label><div id="glossary-results"></div></details></section>
+      <section class="account-help hidden" data-auth-required><p id="home-sync-copy">Your progress syncs to your account.</p><button type="button" id="home-sync-action" class="text-link">Account settings →</button><label for="text-size">Text size <select id="text-size" aria-label="Text size"><option value="normal">Normal</option><option value="large">Large</option></select></label><button type="button" id="high-contrast" aria-pressed="false">High contrast: off</button><button type="button" id="export-progress">Export my learning data</button><p id="export-status" role="status"></p></section>
     </main>
   </div>
 
@@ -101,7 +111,7 @@
     <button id="reset-password" type="button" class="text-link">Forgot password?</button><button id="signout-button" type="button" class="button secondary-button hidden">Sign out</button>
     <section class="account-data-tools"><h3>Your data</h3><label id="delete-account-confirm-label" for="delete-account-confirm">Type DELETE to confirm account deletion<input id="delete-account-confirm" autocomplete="off"></label><button type="button" id="delete-account" disabled>Delete account</button><p id="delete-account-status" role="status"></p><button type="button" id="analytics-enable">Enable optional lesson improvement data</button><button type="button" id="analytics-disable">Turn off and delete lesson signals</button><p id="analytics-status" role="status"></p></section>
   </dialog>
-  <dialog id="onboarding-dialog" class="onboarding-dialog"><h2>Welcome aboard</h2><p>Choose a starting language and a first goal. You can change paths any time.</p><label for="onboarding-language">Preferred language<select id="onboarding-language"><option value="Python">Python</option><option value="JavaScript">JavaScript</option><option value="GDScript">GDScript</option></select></label><label for="onboarding-goal">Your first goal<select id="onboarding-goal"><option value="learn-basics">Understand the basics</option><option value="build-project">Build a small project</option><option value="explore">Explore and see what clicks</option></select></label><button class="button button-primary" id="onboarding-start" type="button">Show me my path →</button><button class="plain-action" id="onboarding-skip" type="button">Skip for now</button></dialog>
+  <dialog id="onboarding-dialog" class="onboarding-dialog"><h2>Welcome aboard</h2><p>Choose a starting language and a first goal. You can change paths any time.</p><label for="onboarding-language">Preferred language<select id="onboarding-language"><option value="Python">Python</option></select></label><label for="onboarding-goal">Your first goal<select id="onboarding-goal"><option value="learn-basics">Understand the basics</option><option value="build-project">Build a small project</option><option value="explore">Explore and see what clicks</option></select></label><button class="button button-primary" id="onboarding-start" type="button">Show me my path →</button><button class="plain-action" id="onboarding-skip" type="button">Skip for now</button></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="/config.js"></script>

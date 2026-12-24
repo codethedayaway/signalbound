@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check app.js && node --check app-core.js && node --check dom-utils.js && node --check platform/*.js",
+    "check": "node --check app.js && node --check app-core.js && node --check dom-utils.js && node --check game-auth.js && node --check projects-page.js && node --check signin-page.js && node --check source-export.js && node --check supabase-client.js && node --check auth-required.js && node --check platform/*.js",
     "build": "node scripts/build.mjs",
     "verify": "npm run check && npm run test"
   },

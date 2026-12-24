@@ -1,4 +1,4 @@
-# Loopwise implementation status
+# Signalbound implementation status
 
 ## Inspection and plan
 The project was blank: no framework, files, package scripts, credentials, or existing integrations were present. I chose plain static HTML, Tailwind CDN, and browser ES modules to fit the no-build environment; Supabase schema and Edge Functions are supplied as deployable source. No runtime, terminal, or live service verification tool is available in this workspace. Therefore no end-to-end tests or integrations are claimed as verified. Run the documented checks before launch.
@@ -32,8 +32,8 @@ Status meanings: complete = behavior implemented and verified; partially complet
 | 17 | P2 | not started | Lesson pace preference. |
 | 18 | P2 | not started | Accessibility preference settings. |
 | 19 | P1 | partially complete | Light/dark toggle; system preference not wired. |
-| 20 | P0 | complete | Catalog usable without account; learner flow needs QA. |
-| 21 | P0 | complete | Guest progress/localStorage; cross-browser limits. |
+| 20 | P0 | complete | Catalog and learner tools are gated behind an authenticated account; landing and sign-in remain public. |
+| 21 | P0 | complete | Existing local guest data is retained for migration; new learning requires an authenticated account. |
 | 22 | P1 | partially complete | Guest progress merges on signin; conflict policy needs QA. |
 | 23 | P2 | not started | Secure account deletion workflow. |
 | 24 | P2 | not started | Personal data export workflow. |

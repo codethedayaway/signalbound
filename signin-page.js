@@ -33,6 +33,7 @@
   }
 
   $('#signin-switch').addEventListener('click', () => setMode(mode === 'signin' ? 'signup' : 'signin'));
+  if (params.get('mode') === 'signup') setMode('signup');
   window.TurnstileCaptcha?.mount($('#signin-captcha')).catch(error => {
     $('#signin-message').textContent = error.message;
   });

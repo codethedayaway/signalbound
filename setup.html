@@ -4,25 +4,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Setup & service status · Loopwise</title>
+  <title>Setup & service status · Signalbound</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/theme.css">
   <link rel="stylesheet" href="/app.css">
 </head>
 
 <body>
-  <main class="main-shell"><a class="brand" href="/"><span class="brand-mark">{ }</span>loopwise</a>
+  <main class="main-shell"><a class="brand" href="/"><span class="brand-mark">✦</span>signalbound</a>
     <section style="max-width:800px;margin:50px auto">
       <p class="eyebrow">SETUP & TRANSPARENCY</p>
       <h1 style="font:800 36px var(--font-heading)">What works, what needs setup</h1>
       <p class="section-subtitle">The learning content and browser-based progress experience can be explored now. External services require your own project credentials and deployment.</p>
       <div class="panel" style="margin-top:22px">
         <h3>Code practice</h3>
-                 <p class="muted">Python and JavaScript lessons load an embedded OneCompiler editor with the lesson starter code. OneCompiler handles code execution inside its own service; code entered there is sent to OneCompiler, and its service terms and privacy policy apply. Loopwise may receive source text from the embed for a lesson self-check against the expected answer, but does not verify run output or execute code on its own server. The embed integration has not been browser-tested here; if it is unavailable, learners can use the knowledge check. Code drafts are not saved by Loopwise. Do not submit secrets or personal information.</p>
+                 <p class="muted">Python and JavaScript lessons load an embedded OneCompiler editor with the lesson starter code. OneCompiler handles code execution inside its own service; code entered there is sent to OneCompiler, and its service terms and privacy policy apply. Signalbound may receive source text from the embed for a lesson self-check against the expected answer, but does not verify run output or execute code on its own server. The embed integration has not been browser-tested here; if it is unavailable, learners can use the knowledge check. Code drafts are not saved by Signalbound. Do not submit secrets or personal information.</p>
         <h3 style="margin-top:20px">GDScript</h3>
         <p class="muted">OneCompiler is not used for GDScript lessons. Examples are labeled for Godot 4.x. Use the Godot editor to create a project, attach scripts to nodes, and follow each scene setup instruction. Scene context is required for several examples; the in-app knowledge check remains available.</p>
         <h3 style="margin-top:20px">Supabase</h3>
-                 <p class="muted">Set your project URL and anon/publishable key in config.js, then apply both SQL migrations. The <a class="text-link" href="/supabase-copy.html">copy-ready Supabase page</a> has the quota SQL and Edge Function source. Paste SQL into Supabase SQL Editor; deploy TypeScript functions separately with the Supabase CLI. Until configured, account sign-in and cloud sync are unavailable; guest progress stays in this browser.</p>
+                 <p class="muted">Set your project URL and anon/publishable key in config.js, then apply both SQL migrations. The <a class="text-link" href="/supabase-copy.html">copy-ready Supabase page</a> has the quota SQL and Edge Function source. Paste SQL into Supabase SQL Editor; deploy TypeScript functions separately with the Supabase CLI. Until configured, account sign-in and learning access are unavailable.</p>
         <h3 style="margin-top:20px">AI tutor</h3>
         <p class="muted">Tutor requests are sent only to the authenticated tutor-chat Edge Function. Groq calls require the server-side GROQ_API_KEY secret and deployed functions. The browser does not call Groq directly.</p>
         <h3 style="margin-top:20px">Verification note</h3>
@@ -36,7 +36,7 @@
                      <li>Open the <a class="text-link" href="/supabase-copy.html">copy-ready Supabase files</a>; paste and run the SQL block once in Supabase SQL Editor.</li>
            <li>Create the Edge Function files at the displayed paths and deploy them with the Supabase CLI; these are not SQL.</li>
            <li>Configure secrets in Supabase's secret manager, never in browser code.</li>
-          <li>Test guest progress first; then create a test account and confirm the user-scoped sync.</li>
+          <li>Create a test account and confirm account access and user-scoped progress sync.</li>
         </ol>
       </div><a class="text-link" href="/">← Back to learning</a>
     </section>
