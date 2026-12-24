@@ -6,6 +6,7 @@ const files = [
   'supabase-client.js', 'supabase-copy.html', 'terms.html', 'theme.css', 'projects.js',
   'projects.html', 'projects.css', 'projects-page.js', 'signin.html', 'signin-page.js',
   'app-core.js', 'learning-features.css', 'signalbound.css', 'game.html', 'game-auth.js',
+  'signalbound-gameplay.js',
   'landing.css', 'lesson-flow.css', 'python-runtime.js', 'turnstile.js',
   'supabase/config.toml', 'supabase/functions/loopwise/index.ts',
   'supabase/functions/loopwise/review-validation.js',
@@ -14,7 +15,7 @@ const files = [
   'supabase/migrations/0003_learning_analytics.sql', 'supabase/migrations/0004_learning.sql',
   'supabase/migrations/0005_projects.sql', 'supabase/migrations/0006_project_workspace.sql',
   'supabase/migrations/0007_signalbound_progress.sql', 'supabase/migrations/0008_source_api.sql',
-  '.env.example', 'tests/core.test.mjs', 'tests/accessibility.test.mjs',
+  '.env.example', 'tests/core.test.mjs', 'tests/accessibility.test.mjs', 'tests/signalbound-gameplay.test.mjs',
   'tests/browser.html', 'tests/browser-tests.js', 'source-export.html', 'source-export.js'
 ];
 

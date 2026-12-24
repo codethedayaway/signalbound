@@ -40,6 +40,7 @@ test('Signalbound exposes an optional recall review and non-blocking reward', ()
 test('Signalbound loads the game rules before the authenticated game controller', () => {
   const game = readFileSync(new URL('../game.html', import.meta.url), 'utf8');
   assert.ok(game.indexOf('signalbound-gameplay.js') < game.indexOf('game-auth.js'));
+  assert.match(game, /id="signalbound-idle-station"[^>]*aria-label="Relay station and research project"/);
 });
 
 test('learning features stay gated until account access is established', () => {

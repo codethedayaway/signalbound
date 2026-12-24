@@ -56,6 +56,7 @@
             <div id="signalbound-specializations" class="signalbound-specializations" aria-label="Probe specialization"></div>
             <div id="signalbound-loadout" class="signalbound-loadout" aria-label="Active probe loadout"></div>
             <div id="signalbound-upgrades" class="signalbound-upgrades" aria-label="Probe upgrades"></div>
+            <div id="signalbound-idle-station" class="signalbound-idle-station" aria-label="Relay station and research project"></div>
           </section>
           <section class="signalbound-panel signalbound-expedition" aria-labelledby="expedition-title">
             <div class="signalbound-panel-heading"><h2 id="expedition-title">Expedition control</h2><span aria-hidden="true">↗</span></div>
@@ -64,7 +65,7 @@
             <p id="signalbound-reminder-status" class="signalbound-feedback" role="status" aria-live="polite">Reminders are off. You can always check progress here.</p>
             <p id="signalbound-feedback" class="signalbound-feedback" role="status" aria-live="polite"></p>
           </section>
-          <p class="signalbound-footnote">Expeditions advance while you’re away, with offline progress capped at 8 hours. Routes trade time and rewards against hull risk; keep supplies stocked and repair damage before launching again.</p>
+          <p class="signalbound-footnote">Expeditions and your relay station can progress while you’re away, within the offline cap you choose. Routes trade time and rewards against hull risk; set optional repair and resupply guardrails before enabling repeat assignments.</p>
         </aside>
       </div>
       <section class="signalbound-panel signalbound-story-panel" aria-labelledby="signalbound-story-title">
@@ -90,7 +91,7 @@
     </section>
     <dialog id="signalbound-reset-dialog" class="signalbound-project-dialog" aria-labelledby="signalbound-reset-title">
       <div class="signalbound-project-shell">
-        <div class="signalbound-project-heading"><div><p class="feature-kicker">GAME SETTINGS</p><h2 id="signalbound-reset-title">Start Signalbound over?</h2><p>This clears your game data, resources, upgrades, expeditions, discoveries, choices, and capstone completion from this account on every device. Completed learning lessons are not deleted.</p></div></div>
+        <div class="signalbound-project-heading"><div><p class="feature-kicker">GAME SETTINGS</p><h2 id="signalbound-reset-title">Start Signalbound over?</h2><p>This clears your game data, station upgrades, research projects, resources, expeditions, discoveries, choices, and capstone completion from this account on every device. Completed learning lessons are not deleted.</p></div></div>
         <div class="signalbound-project-actions">
           <button class="button secondary-button" id="signalbound-reset-cancel" type="button">Keep my progress</button>
           <button class="button" id="signalbound-reset-confirm" type="button">Reset game progress</button>

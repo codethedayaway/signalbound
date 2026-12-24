@@ -245,6 +245,46 @@
     return Boolean(state.game.upgrades?.[id] && (state.game.activeLoadout || []).includes(id));
   }
   const loadoutLimit = 2;
+  const idleResearchProjects = [
+    { id: 'sensor-calibration', title: 'Sensor calibration', target: 120, reward: { minerals: 2 }, description: 'Study survey returns to improve mineral readings.' },
+    { id: 'relay-efficiency', title: 'Relay efficiency', target: 180, reward: { alloys: 3 }, description: 'Analyze network traffic to strengthen the relay network.' },
+    { id: 'deep-space-mapping', title: 'Deep-space mapping', target: 240, reward: { signal: 3 }, description: 'Combine expedition records into a frontier signal map.' }
+  ];
+  function stationLevel() {
+    return Math.max(0, Math.min(3, Math.floor(Number(state.game.stationLevel) || 0)));
+  }
+  function fleetSlots() {
+    const learnedSlots = activeUpgrade('dispatch') || nodeStatus(nodes.find(node => node.id === 'fleet-logistics')).status === 'complete' ? 2 : 1;
+    return Math.min(4, learnedSlots + Math.min(2, stationLevel()));
+  }
+  function addResearchProgress(amount) {
+    const game = state.game;
+    const project = idleResearchProjects.find(item => item.id === game.activeResearchProject);
+    if (stationLevel() < 1 || !project || game.completedResearchProjects?.includes(project.id)) return '';
+    game.researchProgressByProject ||= {};
+    const progress = Math.max(0, Number(game.researchProgressByProject[project.id]) || 0) + Math.max(0, Number(amount) || 0);
+    game.researchProgressByProject[project.id] = Math.min(project.target, progress);
+    game.researchProgress = game.researchProgressByProject[project.id];
+    if (progress >= project.target) {
+      game.completedResearchProjects ||= [];
+      game.completedResearchProjects.push(project.id);
+      Object.entries(project.reward).forEach(([resource, count]) => { game.resources[resource] = (game.resources[resource] || 0) + count; });
+      game.activeResearchProject = '';
+      return project.title;
+    }
+    return '';
+  }
+  function stopReason() {
+    const game = state.game;
+    if (game.queuePaused) return 'Queued assignments are paused.';
+    if (game.condition <= 0) return 'Automation stopped: the probe needs repairs.';
+    if (game.expeditionPlan?.stopLowHull && game.condition < 50) return 'Automation stopped: hull is below the 50% safety threshold.';
+    const repairCost = nodeStatus(nodes.find(node => node.id === 'field-repair-kit')).status === 'complete' ? 5 : 15;
+    if (game.expeditionPlan?.autoRepair && game.condition < 50 && game.data < repairCost) return 'Automation stopped: insufficient data for the planned hull repair.';
+    if (game.supplies < 1 && !game.expeditionPlan?.autoResupply) return 'Automation stopped: no expedition supplies remain.';
+    if (game.supplies < 1 && game.expeditionPlan?.autoResupply && game.data < 20) return 'Automation stopped: insufficient data for the planned resupply.';
+    return '';
+  }
   function formatTime(seconds) {
     const minutes = Math.floor(seconds / 60);
     return minutes ? `${minutes}m ${String(seconds % 60).padStart(2, '0')}s` : `${seconds}s`;
@@ -419,6 +459,47 @@
       render();
     }));
   }
+  function renderIdleStation() {
+    const game = state.game;
+    const level = stationLevel();
+    const nextCosts = [
+      { data: 50, alloys: 4 },
+      { data: 120, alloys: 8 },
+      { data: 250, alloys: 12 }
+    ];
+    const nextCost = nextCosts[level];
+    const affordable = nextCost && game.data >= nextCost.data && (game.resources.alloys || 0) >= nextCost.alloys;
+    const activeProject = idleResearchProjects.find(project => project.id === game.activeResearchProject);
+    const completed = new Set(game.completedResearchProjects || []);
+    game.researchProgressByProject = game.researchProgressByProject && typeof game.researchProgressByProject === 'object' ? game.researchProgressByProject : {};
+    const activeProgress = activeProject ? Math.min(activeProject.target, Number(game.researchProgressByProject[activeProject.id]) || 0) : 0;
+    const capHours = [0, 2, 8, 24].includes(Number(game.offlineCapHours)) ? Number(game.offlineCapHours) : 8;
+    const projectControls = level
+      ? `<label>Active research<select data-research-project><option value="">No project selected</option>${idleResearchProjects.filter(project => !completed.has(project.id)).map(project => `<option value="${project.id}" ${game.activeResearchProject === project.id ? 'selected' : ''}>${esc(project.title)} · ${Math.min(project.target, Number(game.researchProgressByProject[project.id]) || 0)}/${project.target}</option>`).join('')}</select></label>${activeProject ? `<small>${esc(activeProject.description)} Progress comes from expeditions and station work while away.</small><div class="signalbound-goal-progress" role="progressbar" aria-label="${esc(activeProject.title)} progress" aria-valuemin="0" aria-valuemax="${activeProject.target}" aria-valuenow="${activeProgress}"><span style="width:${Math.floor(activeProgress / activeProject.target * 100)}%"></span></div>` : `<small>${completed.size === idleResearchProjects.length ? 'All station research projects are complete.' : 'Choose a project to turn research data and offline station time into materials.'}</small>`}`
+      : '<small>Build a relay station to dispatch additional probes and run passive research while away.</small>';
+    $('#signalbound-idle-station').innerHTML = `<section class="signalbound-station"><strong>Relay station · level ${level}/3</strong><p>${level ? `${level * 2} data/hour and ${level * 10} research/hour while away, within your chosen offline cap.` : 'No passive production yet. Station upgrades cost research data and alloys.'}</p>${nextCost ? `<button class="button secondary-button" type="button" data-station-upgrade ${affordable ? '' : 'disabled'}>Upgrade station · ${nextCost.data} data + ${nextCost.alloys} alloys</button>` : '<small>Station fully upgraded · maximum fleet and passive research capacity.</small>'}<label>Offline progress cap<select data-offline-cap aria-label="Offline progress cap"><option value="0" ${capHours === 0 ? 'selected' : ''}>Pause while away</option><option value="2" ${capHours === 2 ? 'selected' : ''}>2 hours</option><option value="8" ${capHours === 8 ? 'selected' : ''}>8 hours</option><option value="24" ${capHours === 24 ? 'selected' : ''}>24 hours</option></select></label>${projectControls}<small>${completed.size ? `${completed.size}/${idleResearchProjects.length} research projects completed.` : 'Research projects reward expedition materials when completed.'}</small></section>`;
+    $('#signalbound-idle-station').querySelector('[data-station-upgrade]')?.addEventListener('click', () => {
+      if (!nextCost || game.data < nextCost.data || (game.resources.alloys || 0) < nextCost.alloys) return;
+      game.data -= nextCost.data;
+      game.resources.alloys -= nextCost.alloys;
+      game.stationLevel = level + 1;
+      notice = `Relay station upgraded to level ${game.stationLevel}. Fleet capacity and idle research increased.`;
+      saveState();
+      render();
+    });
+    $('#signalbound-idle-station').querySelector('[data-offline-cap]')?.addEventListener('change', event => {
+      game.offlineCapHours = Number(event.target.value);
+      saveState();
+      renderIdleStation();
+    });
+    $('#signalbound-idle-station').querySelector('[data-research-project]')?.addEventListener('change', event => {
+      game.activeResearchProject = event.target.value;
+      const active = idleResearchProjects.find(project => project.id === game.activeResearchProject);
+      game.researchProgress = active ? Number(game.researchProgressByProject?.[active.id]) || 0 : 0;
+      saveState();
+      renderIdleStation();
+    });
+  }
   function render() {
     state.game ||= { data: 0, discovered: [], activeExpedition: null };
     const game = state.game;
@@ -439,8 +520,11 @@
     game.expeditionPlan = game.expeditionPlan && typeof game.expeditionPlan === 'object' ? game.expeditionPlan : {};
     game.expeditionPlan.response = ['ask', 'preserve', 'explore'].includes(game.expeditionPlan.response) ? game.expeditionPlan.response : 'ask';
     game.expeditionPlan.stop = ['never', 'discovery', 'low-supplies'].includes(game.expeditionPlan.stop) ? game.expeditionPlan.stop : 'never';
+    game.expeditionPlan.stopLowHull = Boolean(game.expeditionPlan.stopLowHull);
+    game.expeditionPlan.autoRepair = Boolean(game.expeditionPlan.autoRepair);
+    game.expeditionPlan.autoResupply = Boolean(game.expeditionPlan.autoResupply);
          game.expeditionPlan.repeatRoute = routes.some(route => route.id === game.expeditionPlan.repeatRoute) ? game.expeditionPlan.repeatRoute : '';
-     game.savedPlans = Array.isArray(game.savedPlans) ? game.savedPlans.filter(plan => plan && typeof plan === 'object').slice(0, 5).map(plan => ({ name: String(plan.name || 'Expedition plan').slice(0, 32), response: ['ask', 'preserve', 'explore'].includes(plan.response) ? plan.response : 'ask', repeatRoute: routes.some(route => route.id === plan.repeatRoute) ? plan.repeatRoute : '', stop: ['never', 'discovery', 'low-supplies'].includes(plan.stop) ? plan.stop : 'never' })) : [];
+     game.savedPlans = Array.isArray(game.savedPlans) ? game.savedPlans.filter(plan => plan && typeof plan === 'object').slice(0, 5).map(plan => ({ name: String(plan.name || 'Expedition plan').slice(0, 32), response: ['ask', 'preserve', 'explore'].includes(plan.response) ? plan.response : 'ask', repeatRoute: routes.some(route => route.id === plan.repeatRoute) ? plan.repeatRoute : '', stop: ['never', 'discovery', 'low-supplies'].includes(plan.stop) ? plan.stop : 'never', stopLowHull: Boolean(plan.stopLowHull), autoRepair: Boolean(plan.autoRepair), autoResupply: Boolean(plan.autoResupply) })) : [];
      game.highlightReadyNodes = Boolean(game.highlightReadyNodes);
      game.trackedGoal = typeof game.trackedGoal === 'string' ? game.trackedGoal : 'first-return';
      game.eventChoicesMade = Number.isFinite(Number(game.eventChoicesMade)) ? Math.max(0, Number(game.eventChoicesMade)) : 0;
@@ -478,6 +562,7 @@
       return `<div class="signalbound-upgrade"><div><strong>${esc(upgrade.title)}</strong><small>${esc(upgrade.description)} ${unlocked ? '' : `Learn ${esc(nodes.find(node => node.id === upgrade.requires).module)} first.`}</small></div><button class="button secondary-button" type="button" data-upgrade="${upgrade.id}" ${owned || !unlocked || !affordable ? 'disabled' : ''}>${owned ? 'Installed' : `${upgrade.cost} data${materialCost ? ` + ${materialCost}` : ''}`}</button></div>`;
     }).join('')}`;
     $('#signalbound-upgrades').querySelectorAll('[data-upgrade]').forEach(button => button.addEventListener('click', () => buyUpgrade(button.dataset.upgrade)));
+    renderIdleStation();
          $('#signalbound-map').innerHTML = `<div class="signalbound-route" aria-hidden="true"></div>${routes.map(route => {
        const unlocked = routeUnlocked(route);
        const discovered = game.discovered.includes(route.discovery);
@@ -520,14 +605,14 @@
     enableTreePan();
     const activeTrips = expeditions();
     const content = $('#signalbound-expedition-content');
-    const slots = activeUpgrade('dispatch') || nodeStatus(nodes.find(node => node.id === 'fleet-logistics')).status === 'complete' ? 2 : 1;
+    const slots = fleetSlots();
 
     const summary = game.returnSummary;
     const offline = game.offlineSummary;
     const reports = [...(game.expeditionReports || [])].reverse().slice(0, 5);
          const queueLimit = nodeStatus(nodes.find(node => node.id === 'queue-optimizer')).status === 'complete' ? 5 : 3;
      const reportMarkup = reports.length ? `<details class="signalbound-reports"><summary>Recent expedition reports · ${game.expeditionReports.length}</summary>${reports.map(report => { const route = routes.find(item => item.id === report.routeId) || routes.find(item => item.title === report.route); const canRequeue = route && routeUnlocked(route) && !game.expeditionQueue.includes(route.id) && !expeditions().some(trip => trip.id === route.id) && game.expeditionQueue.length < queueLimit; return `<article><details><summary>${esc(report.route)} · ${esc(report.date)}</summary><small>+${esc(report.reward)} data · ${esc(report.resource)}${report.offline ? ' · offline return' : ''}</small><p>${esc(report.event)}${report.damage ? ` Hull damage: ${report.damage}%.` : ' No hull damage.'}</p><button class="button secondary-button" type="button" data-requeue-report="${route?.id || ''}" ${canRequeue ? '' : 'disabled'}>${canRequeue ? 'Requeue this route' : 'Route unavailable or already queued'}</button></details></article>`; }).join('')}</details>` : '';
-    const summaryMarkup = `${summary ? `<aside class="signalbound-return-summary"><strong>Welcome back, operator</strong><p>You were away for ${formatTime(summary.awaySeconds)}. ${summary.readyCount ? `${summary.readyCount} expedition${summary.readyCount === 1 ? '' : 's'} returned with at least ${summary.pendingData} data waiting to claim.` : 'Your expeditions are still underway.'}</p><button class="button secondary-button" type="button" data-dismiss-return>Dismiss summary</button></aside>` : ''}${offline ? `<aside class="signalbound-return-summary"><strong>Offline report · ${formatTime(offline.seconds)}${offline.capped ? ' (8-hour progress cap)' : ''}</strong><p>Your active assignments continued while you were away. Unattended progress is capped at 8 hours; review ready trips and event decisions below.</p><button class="button secondary-button" type="button" data-dismiss-offline>Dismiss report</button></aside>` : ''}${reportMarkup}`;
+    const summaryMarkup = `${summary ? `<aside class="signalbound-return-summary"><strong>Welcome back, operator</strong><p>You were away for ${formatTime(summary.awaySeconds)}. ${summary.readyCount ? `${summary.readyCount} probe${summary.readyCount === 1 ? '' : 's'} returned with at least ${summary.pendingData} data waiting to claim.` : 'Your expeditions are still underway.'}${summary.stationData ? ` Relay station generated ${summary.stationData} data.` : ''}${summary.researchPoints ? ` Research advanced by ${summary.researchPoints} points.` : ''}</p>${summary.tripReports?.length ? `<ul>${summary.tripReports.map(item => `<li>${esc(item.probe)}: ${esc(item.route)} · ${esc(item.status)} · approx. ${item.reward} data · +${esc(item.resource)}${item.discovery ? ' · new discovery waiting' : ''}</li>`).join('')}</ul>` : ''}${summary.automationStopped ? `<p>${esc(summary.automationStopped)}</p>` : ''}<button class="button secondary-button" type="button" data-dismiss-return>Dismiss summary</button></aside>` : ''}${offline ? `<aside class="signalbound-return-summary"><strong>Offline report · ${formatTime(offline.seconds)}${offline.capped ? ` (${offline.capHours}-hour progress cap)` : ''}</strong><p>Your active assignments continued while you were away. Offline earnings and research follow the cap you selected.</p><button class="button secondary-button" type="button" data-dismiss-offline>Dismiss report</button></aside>` : ''}${reportMarkup}`;
      if (!routes.some(routeUnlocked)) {
 
       content.innerHTML = `${summaryMarkup}<p>Complete a <strong>Variables and types</strong> lesson in the learning hub to install probe memory and open your first route.</p><p class="signalbound-story">A weak signal is waiting nearby: “Relay… offline… signal repeating.”</p>`;
@@ -540,11 +625,15 @@
         const elapsed = Math.max(0, (Date.now() - Date.parse(trip.startedAt)) / 1000);
         const remaining = Math.max(0, Math.ceil(duration - elapsed));
         const progress = Math.min(100, Math.floor(elapsed / duration * 100));
+        const stage = gameplay.missionStage(elapsed, duration);
         const puzzleMarkup = trip.event?.type === 'puzzle' && !trip.event.puzzleSolved ? `<fieldset class="signalbound-puzzle"><legend>${esc(trip.event.puzzle.prompt)}</legend>${trip.event.puzzle.options.map((option, optionIndex) => `<label><input type="radio" name="signal-puzzle-${index}" value="${optionIndex}"> ${esc(option)}</label>`).join('')}<button class="button secondary-button" type="button" data-solve-puzzle="${index}">Decode signal</button><span data-puzzle-feedback="${index}" role="status"></span></fieldset>` : '';
         const eventChoices = trip.event?.type !== 'puzzle' || trip.event.puzzleSolved ? trip.event.choices.map((choice, choiceIndex) => `<button class="button secondary-button" type="button" data-event-claim="${index}" data-choice="${choiceIndex}" ${trip.plan?.response !== 'ask' && Number.isInteger(trip.event.autoChoice) ? 'disabled' : ''}>${esc(choice.label)}</button>`).join('') : '';
         const eventMarkup = !remaining && trip.event ? `<div class="signalbound-event"><strong>${esc(trip.event.title)}</strong><p>${esc(trip.event.text)}</p>${trip.plan?.response && trip.plan.response !== 'ask' && Number.isInteger(trip.event.autoChoice) ? `<small>Plan will ${trip.plan.response === 'preserve' ? 'preserve' : 'explore'} this finding automatically.</small>` : ''}${puzzleMarkup}${eventChoices}</div>` : '';
                  const projectedReward = tripReward(route, modifier);
-                 return `<article class="signalbound-trip"><p><strong>${esc(route.title)}</strong> · ${esc(route.name)}</p><p>${remaining ? `Estimated return in <span data-countdown="${index}">${formatTime(remaining)}</span>` : trip.event ? trip.plan?.response !== 'ask' && Number.isInteger(trip.event.autoChoice) ? 'Trip complete · planned response is ready' : 'Trip complete · choose how to handle the finding' : 'Ready to claim · trip complete'}</p><small class="signalbound-route-preview">${esc(modifier.title)} · projected ${projectedReward} data${trip.bountyReward ? ` + ${trip.bountyReward} bounty` : ''} · ${Math.round(tripRisk(route, modifier) * 100)}% hull risk</small><div class="signalbound-progress" role="progressbar" aria-label="${esc(route.title)} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><span data-progress="${index}" style="width:${progress}%"></span></div>${eventMarkup}<button class="button" type="button" data-claim="${index}" ${remaining || trip.event ? 'disabled' : ''}>${remaining ? 'Expedition underway…' : `Claim ${projectedReward + (trip.bountyReward || 0)} data`}</button><button class="button secondary-button" type="button" data-requeue-active="${route.id}" ${game.expeditionQueue.length >= queueLimit || game.expeditionQueue.includes(route.id) ? 'disabled' : ''}>Queue again</button></article>`;
+                 const probeName = `Wayfarer-${String(trip.probeNumber || index + 1).padStart(2, '0')}`;
+                 const stages = ['Launch', 'Survey', 'Return'];
+                 const salvage = gameplay.missionSalvage(projectedReward, route.resource.amount, stage);
+                 return `<article class="signalbound-trip"><p><strong>${esc(probeName)} · ${esc(route.title)}</strong> · ${esc(route.name)}</p><p>${remaining ? `Estimated return in <span data-countdown="${index}">${formatTime(remaining)}</span>` : trip.event ? trip.plan?.response !== 'ask' && Number.isInteger(trip.event.autoChoice) ? 'Trip complete · planned response is ready' : 'Trip complete · choose how to handle the finding' : 'Ready to claim · trip complete'}</p><small class="signalbound-route-preview" data-mission-stage="${index}">Mission stage ${Math.min(3, stage + 1)} of 3 · ${stages.map((item, stageIndex) => `${stageIndex < stage ? '✓ ' : ''}${item}`).join(' → ')}</small><small class="signalbound-route-preview">${esc(modifier.title)} · projected ${projectedReward} data${trip.bountyReward ? ` + ${trip.bountyReward} bounty` : ''} · ${Math.round(tripRisk(route, modifier) * 100)}% hull risk</small><div class="signalbound-progress" role="progressbar" aria-label="${esc(route.title)} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><span data-progress="${index}" style="width:${progress}%"></span></div>${eventMarkup}${stage > 0 && remaining && !trip.event ? `<small>Early salvage: ${salvage.data} data and ${salvage.resources} ${esc(route.resource.label)}; no discovery or event reward.</small><button class="button secondary-button" type="button" data-early-return="${index}">Return early with partial scan</button>` : ''}<button class="button" type="button" data-claim="${index}" ${remaining || trip.event ? 'disabled' : ''}>${remaining ? 'Expedition underway…' : `Claim ${projectedReward + (trip.bountyReward || 0)} data`}</button><button class="button secondary-button" type="button" data-requeue-active="${route.id}" ${game.expeditionQueue.length >= queueLimit || game.expeditionQueue.includes(route.id) ? 'disabled' : ''}>Queue again</button></article>`;
       }).join('');
              const readyCount = activeTrips.filter(trip => { const route = routes.find(item => item.id === trip.id); return route && !(trip.event?.type === 'puzzle' && !trip.event.puzzleSolved) && (Date.now() - Date.parse(trip.startedAt)) / 1000 >= tripDurationFor(route, trip); }).length;
 
@@ -562,7 +651,8 @@
       const bountyRoute = routes.find(route => route.id === bounty?.routeId);
       const bountyActive = bounty && activeTrips.some(trip => trip.bountyDay === bounty.day);
       const bountyMarkup = bountyRoute ? `<aside class="signalbound-bounty"><strong>Daily bounty · ${esc(bountyRoute.name)}</strong><p>Bring back a survey from this route for an extra ${bounty.reward} research data. ${bounty.claimed ? 'Bounty claimed for today.' : bountyActive ? 'Bounty expedition underway.' : 'Optional · choose this route to accept it.'}</p></aside>` : '';
-             content.innerHTML = `${summaryMarkup}${bountyMarkup}${maintenanceMarkup}${planMarkup}${tripCards}${queueMarkup}${readyCount > 0 ? `<button class="button secondary-button" type="button" data-claim-all>Claim ready trips without event choices (${readyCount} ready)</button>` : ''}<div class="signalbound-route-choices"><h3>Choose an assignment</h3><p>${full ? `All ${slots} dispatch slot${slots === 1 ? '' : 's'} are occupied.` : `Choose a route · ${activeTrips.length}/${slots} slots in use`}</p>${available.map(route => {
+      const automationMarkup = `<section class="signalbound-automation"><strong>Optional automation guardrails</strong><label><input type="checkbox" data-stop-low-hull ${game.expeditionPlan.stopLowHull ? 'checked' : ''}> Pause automatic launches below 50% hull</label><label><input type="checkbox" data-auto-repair ${game.expeditionPlan.autoRepair ? 'checked' : ''}> Spend data to repair low hull before launch</label><label><input type="checkbox" data-auto-resupply ${game.expeditionPlan.autoResupply ? 'checked' : ''}> Spend 20 data to replenish 3 supplies when empty</label><small>${esc(game.automationStatus || 'Automation is optional; turn on individual safeguards before using repeat routes or queues.')}</small></section>`;
+             content.innerHTML = `${summaryMarkup}${bountyMarkup}${maintenanceMarkup}${automationMarkup}${planMarkup}${tripCards}${queueMarkup}${readyCount > 0 ? `<button class="button secondary-button" type="button" data-claim-all>Claim ready trips without event choices (${readyCount} ready)</button>` : ''}<div class="signalbound-route-choices"><h3>Choose an assignment</h3><p>${full ? `All ${slots} probe slots are occupied.` : `Choose a route · ${activeTrips.length}/${slots} probes in use`}</p>${available.map(route => {
         const alreadyActive = activeTrips.some(trip => trip.id === route.id);
         const alreadyQueued = game.expeditionQueue.includes(route.id);
         const duration = tripDuration(route);
@@ -574,7 +664,9 @@
         const eventChance = gameplay.eventChance((activeUpgrade('beaconScanner') ? .8 : .4) + (game.specialization === 'signalist' ? .3 : 0) + (activeUpgrade('signalAmplifier') ? .2 : 0), modifier);
         const bountyBonus = bounty?.routeId === route.id && !bounty.claimed ? bounty.reward : 0;
         const discovered = game.discovered.includes(route.discovery);
-        return `<article class="signalbound-route-choice ${discovered ? 'is-surveyed' : ''}"><strong>${esc(route.title)}${discovered ? ' · surveyed ✓' : ''}</strong><small>${tripLength} · ${formatTime(duration)} · ${reward} data · +${route.resource.amount} ${esc(route.resource.label)} · ${riskLabel}</small><p>${esc(route.objective || route.description)}</p><small class="signalbound-route-preview">${esc(modifier.title)}: ${esc(modifier.description)} Estimated event chance ${Math.round(eventChance * 100)}%${bountyBonus ? ` · daily bounty +${bountyBonus} data` : ''}.</small>${nodeStatus(nodes.find(node => node.id === 'route-beacon')).status === 'complete' ? `<small class="signalbound-route-preview">Route preview: ${riskLabel}; ${esc(route.rareFind || 'standard survey returns')}.</small>` : ''}<button class="button" type="button" data-launch="${route.id}" ${full || alreadyActive || alreadyQueued || game.supplies < 1 || game.condition <= 0 ? 'disabled' : ''}>${alreadyActive ? 'Already underway' : alreadyQueued ? 'In queue' : game.supplies < 1 ? 'Need supplies' : game.condition <= 0 ? 'Repair probe first' : `Launch ${esc(route.name)} →`}</button><button class="button secondary-button" type="button" data-queue="${route.id}" ${alreadyActive || alreadyQueued || game.expeditionQueue.length >= queueLimit ? 'disabled' : ''}>${alreadyQueued ? 'Queued' : 'Add to queue'}</button></article>`;
+        const followups = routes.filter(next => next.requiresDiscovery === route.discovery);
+        const missionChain = followups.length ? `<small class="signalbound-route-preview">Next signal in this mission chain: ${followups.map(next => esc(next.name)).join(', ')}.</small>` : '';
+        return `<article class="signalbound-route-choice ${discovered ? 'is-surveyed' : ''}"><strong>${esc(route.title)}${discovered ? ' · surveyed ✓' : ''}</strong><small>${tripLength} · ${formatTime(duration)} · ${reward} data · +${route.resource.amount} ${esc(route.resource.label)} · ${riskLabel}</small><p>${esc(route.objective || route.description)}</p><small class="signalbound-route-preview">${esc(modifier.title)}: ${esc(modifier.description)} Estimated event chance ${Math.round(eventChance * 100)}%${bountyBonus ? ` · daily bounty +${bountyBonus} data` : ''}.</small>${missionChain}${nodeStatus(nodes.find(node => node.id === 'route-beacon')).status === 'complete' ? `<small class="signalbound-route-preview">Route preview: ${riskLabel}; ${esc(route.rareFind || 'standard survey returns')}.</small>` : ''}<button class="button" type="button" data-launch="${route.id}" ${full || alreadyActive || alreadyQueued || game.supplies < 1 || game.condition <= 0 ? 'disabled' : ''}>${alreadyActive ? 'Already underway' : alreadyQueued ? 'In queue' : game.supplies < 1 ? 'Need supplies' : game.condition <= 0 ? 'Repair probe first' : `Launch ${esc(route.name)} →`}</button><button class="button secondary-button" type="button" data-queue="${route.id}" ${alreadyActive || alreadyQueued || game.expeditionQueue.length >= queueLimit ? 'disabled' : ''}>${alreadyQueued ? 'Queued' : 'Add to queue'}</button></article>`;
 
       }).join('')}</div>`;
       content.querySelectorAll('[data-launch]').forEach(button => button.addEventListener('click', () => launch(button.dataset.launch)));
@@ -582,9 +674,12 @@
       content.querySelector('[data-resupply]')?.addEventListener('click', () => { if (game.data < 20 || game.supplies >= 50) return; game.data -= 20; game.supplies = Math.min(50, game.supplies + 3); notice = 'Three expedition supplies added to the reserve.'; startQueuedExpeditions(); saveState(); render(); });
       content.querySelector('[data-repair]')?.addEventListener('click', () => { const cost = nodeStatus(nodes.find(node => node.id === 'field-repair-kit')).status === 'complete' ? 5 : 15; const gain = nodeStatus(nodes.find(node => node.id === 'field-repair-kit')).status === 'complete' ? 35 : 20; if (game.data < cost || game.condition >= 100) return; game.data -= cost; game.condition = Math.min(100, game.condition + gain); notice = `Probe hull repaired to ${game.condition}%.`; startQueuedExpeditions(); saveState(); render(); });
       content.querySelector('[data-plan-response]')?.addEventListener('change', event => { game.expeditionPlan.response = event.target.value; saveState(); render(); });
+      content.querySelector('[data-stop-low-hull]')?.addEventListener('change', event => { game.expeditionPlan.stopLowHull = event.target.checked; saveState(); render(); });
+      content.querySelector('[data-auto-repair]')?.addEventListener('change', event => { game.expeditionPlan.autoRepair = event.target.checked; saveState(); render(); });
+      content.querySelector('[data-auto-resupply]')?.addEventListener('change', event => { game.expeditionPlan.autoResupply = event.target.checked; saveState(); render(); });
       content.querySelector('[data-plan-repeat]')?.addEventListener('change', event => { game.expeditionPlan.repeatRoute = event.target.value; saveState(); render(); });
              content.querySelector('[data-plan-stop]')?.addEventListener('change', event => { game.expeditionPlan.stop = event.target.value; saveState(); render(); });
-       content.querySelector('[data-load-plan]')?.addEventListener('change', event => { const plan = game.savedPlans?.[Number(event.target.value)]; if (!plan) return; game.expeditionPlan = { response: plan.response, repeatRoute: plan.repeatRoute, stop: plan.stop }; notice = `${plan.name} loaded.`; saveState(); render(); });
+       content.querySelector('[data-load-plan]')?.addEventListener('change', event => { const plan = game.savedPlans?.[Number(event.target.value)]; if (!plan) return; game.expeditionPlan = { response: plan.response, repeatRoute: plan.repeatRoute, stop: plan.stop, stopLowHull: Boolean(plan.stopLowHull), autoRepair: Boolean(plan.autoRepair), autoResupply: Boolean(plan.autoResupply) }; notice = `${plan.name} loaded.`; saveState(); render(); });
        content.querySelector('[data-save-plan]')?.addEventListener('click', () => { const name = content.querySelector('[data-plan-name]').value.trim() || `Expedition plan ${game.savedPlans.length + 1}`; if (game.savedPlans.length >= 5) return; game.savedPlans.push({ name, ...game.expeditionPlan }); notice = `Saved expedition plan: ${name}.`; saveState(); render(); });
        content.querySelector('[data-queue-pause]')?.addEventListener('change', event => { game.queuePaused = event.target.checked; if (!game.queuePaused) startQueuedExpeditions(); saveState(); render(); });
       content.querySelectorAll('[data-queue-up]').forEach(button => button.addEventListener('click', () => moveQueued(Number(button.dataset.queueUp), -1)));
@@ -593,6 +688,7 @@
        content.querySelectorAll('[data-requeue-report]').forEach(button => button.addEventListener('click', () => queueExpedition(button.dataset.requeueReport)));
        content.querySelectorAll('[data-requeue-active]').forEach(button => button.addEventListener('click', () => queueExpedition(button.dataset.requeueActive, true)));
        content.querySelectorAll('[data-claim]').forEach(button => button.addEventListener('click', () => claim(Number(button.dataset.claim))));
+       content.querySelectorAll('[data-early-return]').forEach(button => button.addEventListener('click', () => returnEarly(Number(button.dataset.earlyReturn))));
              content.querySelectorAll('[data-event-claim]').forEach(button => button.addEventListener('click', () => claim(Number(button.dataset.eventClaim), Number(button.dataset.choice))));
        content.querySelectorAll('[data-solve-puzzle]').forEach(button => button.addEventListener('click', () => solveExpeditionPuzzle(Number(button.dataset.solvePuzzle))));
 
@@ -719,6 +815,7 @@
     const hasBounty = state.game.dailyBounty?.routeId === route.id && !state.game.dailyBounty.claimed && !(state.game.bountyClaims || []).includes(state.game.dailyBounty.day);
     state.game.activeExpeditions.push({
       id: route.id,
+      probeNumber: (state.game.probesLaunched || 0) + 1,
       startedAt: new Date().toISOString(),
       durationSeconds: tripDuration(route, modifier),
       modifierId: modifier.id,
@@ -729,6 +826,7 @@
       plan
     });
     state.game.expeditionsLaunched = (state.game.expeditionsLaunched || 0) + 1;
+    state.game.probesLaunched = (state.game.probesLaunched || 0) + 1;
     return true;
   }
   function solveExpeditionPuzzle(index) {
@@ -747,7 +845,7 @@
   function launch(routeId) {
     const game = state.game;
     const route = routes.find(item => item.id === routeId);
-    const slots = activeUpgrade('dispatch') ? 2 : nodeStatus(nodes.find(node => node.id === 'fleet-logistics')).status === 'complete' ? 2 : 1;
+    const slots = fleetSlots();
     if (!route || !routeUnlocked(route) || expeditions().length >= slots || expeditions().some(trip => trip.id === route.id) || game.supplies < 1 || game.condition <= 0) return;
 
     startTrip(route);
@@ -775,11 +873,46 @@
     saveState();
     render();
   }
+  function prepareAutomationSupplies() {
+    const game = state.game;
+    const plan = game.expeditionPlan || {};
+    if (plan.autoRepair) {
+      const repairCost = nodeStatus(nodes.find(node => node.id === 'field-repair-kit')).status === 'complete' ? 5 : 15;
+      const repairGain = nodeStatus(nodes.find(node => node.id === 'field-repair-kit')).status === 'complete' ? 35 : 20;
+      while (game.condition < 50 && game.data >= repairCost) {
+        game.data -= repairCost;
+        game.condition = Math.min(100, game.condition + repairGain);
+      }
+    }
+    if (plan.autoResupply && game.supplies < 1 && game.data >= 20) {
+      game.data -= 20;
+      game.supplies = Math.min(50, game.supplies + 3);
+    }
+  }
   function startQueuedExpeditions() {
     const game = state.game;
-             const slots = activeUpgrade('dispatch') || nodeStatus(nodes.find(node => node.id === 'fleet-logistics')).status === 'complete' ? 2 : 1;
+             const slots = fleetSlots();
 
-    if (game.queuePaused || game.condition <= 0 || game.supplies < 1) return;
+    if (game.queuePaused || game.expeditionPlan?.stopLowHull && game.condition < 50) {
+      game.automationStatus = stopReason();
+      return;
+    }
+    const schedulerOnline = nodeStatus(nodes.find(node => node.id === 'mission-scheduler')).status === 'complete' && nodeStatus(nodes.find(node => node.id === 'queue-optimizer')).status === 'complete';
+    const repeatRoute = game.expeditionPlan?.repeatRoute;
+    const stop = game.expeditionPlan?.stop;
+    const shouldStop = stop === 'low-supplies' && game.supplies < 2 || stop === 'discovery' && repeatRoute && state.game.discovered.includes(routes.find(route => route.id === repeatRoute)?.discovery);
+    const repairCost = nodeStatus(nodes.find(node => node.id === 'field-repair-kit')).status === 'complete' ? 5 : 15;
+    const repeatResourcesReady = (game.supplies > 0 || game.expeditionPlan?.autoResupply && game.data >= 20) && (game.condition > 0 || game.expeditionPlan?.autoRepair && game.data >= repairCost);
+    const queuedAssignmentReady = game.expeditionQueue.length && expeditions().length < slots && !expeditions().some(trip => trip.id === game.expeditionQueue[0]);
+    const repeatAssignmentReady = schedulerOnline && repeatRoute && !shouldStop && !game.expeditionQueue.length && repeatResourcesReady && expeditions().length < slots && !expeditions().some(trip => trip.id === repeatRoute);
+    if (!queuedAssignmentReady && !repeatAssignmentReady) {
+      game.automationStatus = '';
+      return;
+    }
+    prepareAutomationSupplies();
+    const blockedReason = stopReason();
+    game.automationStatus = blockedReason;
+    if (blockedReason || game.condition <= 0 || game.supplies < 1) return;
     while (game.expeditionQueue.length && expeditions().length < slots && game.supplies > 0 && game.condition > 0) {
       const routeId = game.expeditionQueue[0];
       if (expeditions().some(trip => trip.id === routeId)) break;
@@ -787,14 +920,11 @@
       const route = routes.find(item => item.id === routeId);
       if (route && routeUnlocked(route)) startTrip(route);
     }
-    const schedulerOnline = nodeStatus(nodes.find(node => node.id === 'mission-scheduler')).status === 'complete' && nodeStatus(nodes.find(node => node.id === 'queue-optimizer')).status === 'complete';
-    const repeatRoute = game.expeditionPlan?.repeatRoute;
-    const stop = game.expeditionPlan?.stop;
-    const shouldStop = stop === 'low-supplies' && game.supplies < 2 || stop === 'discovery' && repeatRoute && state.game.discovered.includes(routes.find(route => route.id === repeatRoute)?.discovery);
     if (schedulerOnline && repeatRoute && !shouldStop && !game.queuePaused && game.supplies > 0 && game.condition > 0 && expeditions().length < slots && !expeditions().some(trip => trip.id === repeatRoute) && !game.expeditionQueue.length) {
       const route = routes.find(item => item.id === repeatRoute);
       if (route && routeUnlocked(route)) startTrip(route);
     }
+    game.automationStatus = '';
   }
   function buyUpgrade(id) {
     const upgrade = upgrades.find(item => item.id === id);
@@ -844,12 +974,13 @@
         state.game.storyChoices ||= [];
         state.game.storyChoices.push(`${active.event.title}: ${eventChoice.stance === 'preserve' ? 'preserved the message' : 'followed the signal'}`);
       }
-      if (bountyReward) {
-        state.game.bountyClaims ||= [];
-        state.game.bountyClaims.push(active.bountyDay);
-        state.game.bountyClaims = state.game.bountyClaims.slice(-30);
-      }
     }
+    if (bountyReward) {
+      state.game.bountyClaims ||= [];
+      state.game.bountyClaims.push(active.bountyDay);
+      state.game.bountyClaims = state.game.bountyClaims.slice(-30);
+    }
+    const completedProject = addResearchProgress(Math.floor(reward / 2));
     trips.splice(index, 1);
          const report = { route: route.title, routeId: route.id, date: new Date().toLocaleString(), reward, resource: `${resource.amount + (rare ? 1 : 0)} ${resource.label}`, event: eventChoice ? eventChoice.story : active.event?.title || 'No event', damage, condition: state.game.condition, bounty: bountyReward, modifier: modifier.title, offline: Boolean(active.offline) };
          
@@ -864,9 +995,35 @@
        state.game.weeklyChallenge.stats.events += 1;
      }
      startQueuedExpeditions();
-    notice = `${firstVisit ? route.story : `Survey complete. ${reward} research data added to your archive.`} +${resource.amount + (rare ? 1 : 0)} ${resource.label} recovered.${bountyReward ? ` Daily bounty +${bountyReward} data.` : ''}${damage ? ` Hull integrity -${damage}%.` : ''}${eventChoice ? ` Event choice: ${eventChoice.story}` : ''}`;
+    notice = `${firstVisit ? route.story : `Survey complete. ${reward} research data added to your archive.`} +${resource.amount + (rare ? 1 : 0)} ${resource.label} recovered.${bountyReward ? ` Daily bounty +${bountyReward} data.` : ''}${completedProject ? ` ${completedProject} complete.` : ''}${damage ? ` Hull integrity -${damage}%.` : ''}${eventChoice ? ` Event choice: ${eventChoice.story}` : ''}`;
     saveState();
     if (shouldRender) render();
+    return true;
+  }
+  function returnEarly(index) {
+    const trips = expeditions();
+    const trip = trips[index];
+    const route = trip && routes.find(item => item.id === trip.id);
+    if (!trip || !route || trip.event) return false;
+    const duration = tripDurationFor(route, trip);
+    const elapsed = Math.max(0, (Date.now() - Date.parse(trip.startedAt)) / 1000);
+    const stage = gameplay.missionStage(elapsed, duration);
+    if (stage < 1 || stage >= 3) return false;
+    const salvage = gameplay.missionSalvage(tripReward(route, tripModifier(trip, route)), route.resource.amount, stage);
+    if (!salvage.data && !salvage.resources) return false;
+    state.game.data = Math.min(1_000_000_000, state.game.data + salvage.data);
+    state.game.resources[route.resource.id] = (state.game.resources[route.resource.id] || 0) + salvage.resources;
+    const completedProject = addResearchProgress(Math.floor(salvage.data / 2));
+    trips.splice(index, 1);
+    state.game.expeditionsClaimed = (state.game.expeditionsClaimed || 0) + 1;
+    state.game.expeditionReports.push({ route: route.title, routeId: route.id, date: new Date().toLocaleString(), reward: salvage.data, resource: `${salvage.resources} ${route.resource.label}`, event: 'Early return at survey checkpoint', damage: 0, condition: state.game.condition, earlyReturn: true });
+    state.game.expeditionReports = state.game.expeditionReports.slice(-30);
+    ensureWeeklyChallenge();
+    state.game.weeklyChallenge.stats.claims += 1;
+    startQueuedExpeditions();
+    notice = `Early scan recovered ${salvage.data} data and ${salvage.resources} ${route.resource.label}. The discovery and signal event remain unclaimed.${completedProject ? ` ${completedProject} complete.` : ''}`;
+    saveState();
+    render();
     return true;
   }
   function claimAll() {
@@ -892,12 +1049,14 @@
       const remaining = Math.max(0, Math.ceil(duration - elapsed));
       const countdown = document.querySelector(`[data-countdown="${index}"]`);
       const progress = document.querySelector(`[data-progress="${index}"]`);
+      const stageLabel = document.querySelector(`[data-mission-stage="${index}"]`);
       if (countdown) countdown.textContent = formatTime(remaining);
       if (progress) {
         const percent = Math.min(100, Math.floor(elapsed / duration * 100));
         progress.style.width = `${percent}%`;
         progress.parentElement.setAttribute('aria-valuenow', String(percent));
       }
+      if (stageLabel) stageLabel.textContent = `Mission stage ${Math.min(3, gameplay.missionStage(elapsed, duration) + 1)} of 3 · ${gameplay.missionStageTitle(gameplay.missionStage(elapsed, duration))}`;
       if (!remaining && trip.notified === false) {
         trip.notified = true;
         shouldRender = true;
@@ -921,6 +1080,8 @@
 
              claimedGoals: [], trackedGoal: 'first-return', expeditionsLaunched: 0, expeditionsClaimed: 0, eventChoicesMade: 0,
        supplies: 8, condition: 100, expeditionReports: [], expeditionPlan: { response: 'ask', stop: 'never', repeatRoute: '' }, savedPlans: [], weeklyChallenge: null, highlightReadyNodes: false, queuePaused: false,
+       stationLevel: 0, offlineCapHours: 8, activeResearchProject: '', researchProgress: 0, researchProgressByProject: {}, completedResearchProjects: [],
+       probesLaunched: 0,
       specialization: '', relayHints: 0, tutorialDismissed: false, returnReminder: false,
       returnSummary: null, offlineSummary: null, relayDraft: '', lastSeenAt: new Date().toISOString()
     };
@@ -974,13 +1135,29 @@
     state.game.expeditionPlan = state.game.expeditionPlan && typeof state.game.expeditionPlan === 'object' ? state.game.expeditionPlan : {};
     state.game.expeditionPlan.response = ['ask', 'preserve', 'explore'].includes(state.game.expeditionPlan.response) ? state.game.expeditionPlan.response : 'ask';
     state.game.expeditionPlan.stop = ['never', 'discovery', 'low-supplies'].includes(state.game.expeditionPlan.stop) ? state.game.expeditionPlan.stop : 'never';
+    state.game.expeditionPlan.stopLowHull = Boolean(state.game.expeditionPlan.stopLowHull);
+    state.game.expeditionPlan.autoRepair = Boolean(state.game.expeditionPlan.autoRepair);
+    state.game.expeditionPlan.autoResupply = Boolean(state.game.expeditionPlan.autoResupply);
     state.game.expeditionPlan.repeatRoute = routes.some(route => route.id === state.game.expeditionPlan.repeatRoute) ? state.game.expeditionPlan.repeatRoute : '';
+    state.game.stationLevel = Math.max(0, Math.min(3, Math.floor(Number(state.game.stationLevel) || 0)));
+    state.game.offlineCapHours = [0, 2, 8, 24].includes(Number(state.game.offlineCapHours)) ? Number(state.game.offlineCapHours) : 8;
+    state.game.completedResearchProjects = Array.isArray(state.game.completedResearchProjects) ? [...new Set(state.game.completedResearchProjects.filter(id => idleResearchProjects.some(project => project.id === id)))] : [];
+    state.game.researchProgressByProject = state.game.researchProgressByProject && typeof state.game.researchProgressByProject === 'object' && !Array.isArray(state.game.researchProgressByProject) ? state.game.researchProgressByProject : {};
+    for (const project of idleResearchProjects) {
+      state.game.researchProgressByProject[project.id] = Math.max(0, Math.min(project.target, Number(state.game.researchProgressByProject[project.id]) || 0));
+    }
+    state.game.activeResearchProject = idleResearchProjects.some(project => project.id === state.game.activeResearchProject && !state.game.completedResearchProjects.includes(project.id)) ? state.game.activeResearchProject : '';
+    state.game.researchProgress = state.game.activeResearchProject ? state.game.researchProgressByProject[state.game.activeResearchProject] : 0;
     state.game.queuePaused = Boolean(state.game.queuePaused);
     state.game.specialization = specializations.some(item => item.id === state.game.specialization) ? state.game.specialization : '';
     state.game.discovered = Array.isArray(state.game.discovered) ? state.game.discovered : [];
     state.game.upgrades = state.game.upgrades && typeof state.game.upgrades === 'object' ? state.game.upgrades : {};
     state.game.activeExpeditions = Array.isArray(state.game.activeExpeditions) ? state.game.activeExpeditions : state.game.activeExpedition ? [state.game.activeExpedition] : [];
     delete state.game.activeExpedition;
+    state.game.activeExpeditions.forEach((trip, index) => {
+      if (!Number.isInteger(trip.probeNumber) || trip.probeNumber < 1) trip.probeNumber = index + 1;
+    });
+    state.game.probesLaunched = Math.max(Number(state.game.probesLaunched) || 0, ...state.game.activeExpeditions.map(trip => Number(trip.probeNumber) || 0));
          state.game.discoveryLog = Array.isArray(state.game.discoveryLog) ? state.game.discoveryLog : [];
      state.game.activeLoadout = Array.isArray(state.game.activeLoadout) ? state.game.activeLoadout.filter(id => upgrades.some(item => item.id === id) && state.game.upgrades[id]).slice(0, loadoutLimit) : [];
      state.game.storyChoices = Array.isArray(state.game.storyChoices) ? state.game.storyChoices.slice(-30) : [];
@@ -999,20 +1176,32 @@
     await loadCloudProgress(client, session.user.id);
     normalizeState();
     const priorSeenAt = Date.parse(state.game.lastSeenAt || '');
-    const awaySeconds = Number.isFinite(priorSeenAt) ? Math.max(0, Math.floor((Date.now() - priorSeenAt) / 1000)) : 0;
-         const offlineCap = 8 * 60 * 60;
-    const readyTrips = expeditions().filter(trip => { const route = routes.find(item => item.id === trip.id); return route && !(trip.event?.type === 'puzzle' && !trip.event.puzzleSolved) && (Date.now() - Date.parse(trip.startedAt)) / 1000 >= tripDurationFor(route, trip); });
-    if (awaySeconds >= 60) expeditions().forEach(trip => {
+    const now = Date.now();
+    const awaySeconds = Number.isFinite(priorSeenAt) ? Math.max(0, Math.floor((now - priorSeenAt) / 1000)) : 0;
+    const capHours = state.game.offlineCapHours;
+    const capSeconds = capHours * 60 * 60;
+    const cappedAwaySeconds = Math.min(awaySeconds, capSeconds);
+    const stationData = gameplay.stationProduction(awaySeconds, capHours, stationLevel());
+    const researchPoints = gameplay.researchProduction(awaySeconds, capHours, stationLevel());
+    state.game.data = Math.min(1_000_000_000, state.game.data + stationData);
+    const completedIdleProject = addResearchProgress(researchPoints);
+    expeditions().forEach(trip => {
       const route = routes.find(item => item.id === trip.id);
       if (!route) return;
-      const elapsed = (Date.now() - Date.parse(trip.startedAt)) / 1000;
+      const startAt = Date.parse(trip.startedAt);
+      if (!Number.isFinite(startAt)) return;
+      const onlineElapsed = Number.isFinite(priorSeenAt) ? Math.max(0, (priorSeenAt - startAt) / 1000) : 0;
+      const elapsed = gameplay.offlineElapsedSeconds(onlineElapsed, awaySeconds, capHours);
       const duration = tripDurationFor(route, trip);
-      if (awaySeconds > offlineCap && elapsed > duration + offlineCap) trip.startedAt = new Date(Date.now() - duration - offlineCap).toISOString();
-      trip.offline = true;
+      trip.startedAt = new Date(now - Math.min(duration, elapsed) * 1000).toISOString();
+      trip.offline = awaySeconds >= 60;
     });
 
-    if (awaySeconds >= 60 && readyTrips.length) {
-             const pendingData = readyTrips.reduce((total, trip) => {
+    const readyTrips = expeditions().filter(trip => {
+      const route = routes.find(item => item.id === trip.id);
+      return route && !(trip.event?.type === 'puzzle' && !trip.event.puzzleSolved) && (now - Date.parse(trip.startedAt)) / 1000 >= tripDurationFor(route, trip);
+    });
+    const pendingData = readyTrips.reduce((total, trip) => {
                const route = routes.find(item => item.id === trip.id);
                if (!route) return total;
                const base = tripReward(route, tripModifier(trip, route));
@@ -1020,13 +1209,22 @@
                const bounty = trip.bountyDay && !(state.game.bountyClaims || []).includes(trip.bountyDay) ? trip.bountyReward || 0 : 0;
                return total + base + archive + bounty;
              }, 0);
-
-      state.game.returnSummary = { awaySeconds, readyCount: readyTrips.length, pendingData };
+    const tripReports = expeditions().map((trip, index) => {
+      const route = routes.find(item => item.id === trip.id);
+      if (!route) return null;
+      const ready = readyTrips.includes(trip);
+      return { probe: `Wayfarer-${String(trip.probeNumber || index + 1).padStart(2, '0')}`, route: route.name, status: ready ? 'ready to claim' : `${Math.min(3, gameplay.missionStage((now - Date.parse(trip.startedAt)) / 1000, tripDurationFor(route, trip)) + 1)}/3 mission stages`, reward: tripReward(route, tripModifier(trip, route)) + (trip.bountyDay && !(state.game.bountyClaims || []).includes(trip.bountyDay) ? trip.bountyReward || 0 : 0), resource: `${route.resource.amount} ${route.resource.label}`, discovery: !state.game.discovered.includes(route.discovery) };
+    }).filter(Boolean);
+    const automationStopped = state.game.expeditionQueue.length || state.game.expeditionPlan.repeatRoute ? stopReason() : '';
+    if (awaySeconds >= 60 && (readyTrips.length || stationData || researchPoints || tripReports.length)) {
+      state.game.returnSummary = { awaySeconds, readyCount: readyTrips.length, pendingData, stationData, researchPoints, tripReports, automationStopped };
     }
-    state.game.offlineSummary = awaySeconds >= 60 ? { seconds: Math.min(awaySeconds, 8 * 60 * 60), capped: awaySeconds > 8 * 60 * 60 } : null;
-    state.game.lastSeenAt = new Date().toISOString();
+    state.game.offlineSummary = awaySeconds >= 60 ? { seconds: cappedAwaySeconds, capped: awaySeconds > capSeconds, capHours } : null;
+    state.game.lastSeenAt = new Date(now).toISOString();
     window.addEventListener('pagehide', () => { if (state?.game) { state.game.lastSeenAt = new Date().toISOString(); saveState(); flushCloudSave(); } });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && state?.game) { state.game.lastSeenAt = new Date().toISOString(); saveState(); flushCloudSave(); } });
+    if (completedIdleProject) notice = `${completedIdleProject} completed while you were away. Research materials added to the archive.`;
+    if (awaySeconds >= 60) saveState();
     initRelayProject();
     initReturnReminder();
     initGameSettings();

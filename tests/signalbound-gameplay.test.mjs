@@ -78,3 +78,33 @@ test('event odds remain between zero and the supported maximum', () => {
   assert.equal(gameplay.eventChance(0.9, storm), 0.95);
   assert.equal(gameplay.eventChance(-0.2, clear), 0);
 });
+
+test('offline expedition progress respects the selected pause and hour caps', () => {
+  assert.equal(gameplay.offlineElapsedSeconds(120, 3600, 0), 120);
+  assert.equal(gameplay.offlineElapsedSeconds(120, 4 * 3600, 2), 120 + 2 * 3600);
+});
+
+test('station data and research production respect levels and caps', () => {
+  assert.equal(gameplay.stationProduction(4 * 3600, 2, 1), 4);
+  assert.equal(gameplay.stationProduction(24 * 3600, 8, 3), 48);
+  assert.equal(gameplay.stationProduction(24 * 3600, 0, 3), 0);
+  assert.equal(gameplay.researchProduction(4 * 3600, 2, 1), 20);
+  assert.equal(gameplay.researchProduction(4 * 3600, 8, 0), 0);
+});
+
+test('mission stages progress at thirds and stop at arrival', () => {
+  assert.equal(gameplay.missionStage(0, 300), 0);
+  assert.equal(gameplay.missionStage(100, 300), 1);
+  assert.equal(gameplay.missionStage(200, 300), 2);
+  assert.equal(gameplay.missionStage(300, 300), 3);
+  assert.equal(gameplay.missionStage(600, 300), 3);
+  assert.equal(gameplay.missionStageTitle(2), 'Return');
+  assert.equal(gameplay.missionStageTitle(3), 'Arrived');
+});
+
+test('early mission salvage returns partial value only after a checkpoint', () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(gameplay.missionSalvage(100, 4, 0))), { data: 0, resources: 0 });
+  assert.deepEqual(JSON.parse(JSON.stringify(gameplay.missionSalvage(100, 4, 1))), { data: 35, resources: 1 });
+  assert.deepEqual(JSON.parse(JSON.stringify(gameplay.missionSalvage(100, 4, 2))), { data: 65, resources: 2 });
+  assert.deepEqual(JSON.parse(JSON.stringify(gameplay.missionSalvage(100, 4, 3))), { data: 0, resources: 0 });
+});
